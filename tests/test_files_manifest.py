@@ -4,7 +4,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-PORT = Path(__file__).resolve().parents[1] / "ShermaDual/hollow-knight"
+PORT = Path(__file__).resolve().parents[1] / "hollow-knight"
 
 
 class FilesManifestTest(unittest.TestCase):

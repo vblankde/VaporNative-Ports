@@ -13,7 +13,7 @@ test: player ## Run every test
 	@bash scripts/test.sh
 
 pack: ## Pack every port and the list of them
-	@python3 scripts/pack.py build
+	@python3 scripts/pack.py
 
 verify: test pack ## Run every test, then pack the ports
 

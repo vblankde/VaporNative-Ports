@@ -1,6 +1,7 @@
 import hashlib
 import json
-import subprocess
+import re
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -26,25 +27,55 @@ def pack(root, port, target):
             archive.writestr(entry, path.read_bytes())
 
 
-def pack_all(root, output, number):
-    output.mkdir(parents=True, exist_ok=True)
+def changes(port):
+    sections = re.split(r"^## (.+)$", (port / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
+    return [(version.strip(), text.strip()) for version, text in zip(sections[::2], sections[1::2])]
+
+
+def pack_all(root, output, tag):
+    shutil.rmtree(output, ignore_errors=True)
+    output.mkdir(parents=True)
     ports = []
-    for description in sorted(root.glob("*/*/port.json"), key=lambda path: path.parent.name):
+    for description in sorted(root.glob("*/port.json"), key=lambda path: path.parent.name):
         port = description.parent
-        target = output / f"{port.name}.zip"
+        name = "".join(word.capitalize() for word in port.name.split("-"))
+        version = changes(port)[0][0]
+        target = output / f"VaporNative-{name}-{version}.zip"
         pack(root, port, target)
         ports.append({
-            "url": f"{DOWNLOADS}/v{number}/{target.name}",
+            "url": f"{DOWNLOADS}/{tag}/{target.name}",
             "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+            "version": version,
             "port": json.loads(description.read_text(encoding="utf-8")),
         })
-    listing = {"format": FORMAT, "number": number, "ports": ports}
+    listing = {"format": FORMAT, "ports": ports}
     (output / "ports.json").write_text(json.dumps(listing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return ports
 
 
-def revision():
-    return int(subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=ROOT, text=True))
+def notes(root, ports, published):
+    before = {entry["port"]["id"]: entry for entry in published}
+    lines = []
+    for entry in ports:
+        port = entry["port"]
+        old = before.get(port["id"], {})
+        if old.get("version") == entry["version"]:
+            if old["sha256"] != entry["sha256"]:
+                raise SystemExit(f"{port['displayName']} changed but is still {entry['version']}. Add a version to its CHANGELOG.md.")
+            continue
+        for version, text in changes(root / port["id"]):
+            if version == old.get("version"):
+                break
+            lines.append(f"## {port['displayName']} {version}\n\n{text}\n")
+    if not lines:
+        raise SystemExit("No port has a new version.")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
-    pack_all(ROOT, ROOT / sys.argv[1], revision())
+    output = ROOT / "build"
+    tag, *published = sys.argv[1:] or ["local"]
+    packed = pack_all(ROOT, output, tag)
+    if published:
+        listing = json.loads(Path(published[0]).read_text(encoding="utf-8"))
+        (output / "notes.md").write_text(notes(ROOT, packed, listing["ports"]), encoding="utf-8")

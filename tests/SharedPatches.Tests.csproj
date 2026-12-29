@@ -20,8 +20,8 @@
   <ItemGroup>
     <Compile Include="..\shared\src\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Remove="..\shared\src\Port\PortSettings.cs" />
-    <Compile Include="../ShermaDual/silksong/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
-    <Compile Include="../ShermaDual/hollow-knight/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
+    <Compile Include="../silksong/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
+    <Compile Include="../hollow-knight/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="GameplayPerformanceFixture.cs" />
@@ -29,7 +29,7 @@
     <Compile Remove="obj/**/*.cs;bin/**/*.cs" />
   </ItemGroup>
   <PropertyGroup>
-    <SilksongShellSourceRoot Condition="'$(SilksongShellSourceRoot)' == ''">$(MSBuildProjectDirectory)/../ShermaDual/silksong/src/dualscreen</SilksongShellSourceRoot>
+    <SilksongShellSourceRoot Condition="'$(SilksongShellSourceRoot)' == ''">$(MSBuildProjectDirectory)/../silksong/src/dualscreen</SilksongShellSourceRoot>
   </PropertyGroup>
   <Target Name="GenerateSilksongShellFixture" BeforeTargets="CoreCompile">
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/generate_ss_shell_fixture.py&quot; &quot;$(IntermediateOutputPath)SilksongShellFixture.g.cs&quot; --source-root &quot;$(SilksongShellSourceRoot)&quot;" />

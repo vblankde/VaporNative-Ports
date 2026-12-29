@@ -43,9 +43,9 @@ def member(text, name):
 
 def generate(output, source_root, manifest, shared_source_root=None, frame_source_root=None):
     if shared_source_root is None:
-        shared_source_root = source_root.parents[3] / 'shared/src/DualScreen'
+        shared_source_root = source_root.parents[2] / 'shared/src/DualScreen'
     if frame_source_root is None:
-        frame_source_root = source_root.parents[3] / 'shared/src/DsFrame'
+        frame_source_root = source_root.parents[2] / 'shared/src/DsFrame'
     identity, parts = [], []
     def src(file):
         # The game-neutral frame moved to shared/src/DsFrame; an older
@@ -244,7 +244,7 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
-    parser.add_argument('--source-root',type=Path,default=Path(__file__).resolve().parents[1]/'ShermaDual/silksong/src/dualscreen')
+    parser.add_argument('--source-root',type=Path,default=Path(__file__).resolve().parents[1]/'silksong/src/dualscreen')
     parser.add_argument('--manifest',type=Path)
     parser.add_argument('--shared-source-root',type=Path)
     parser.add_argument('--frame-source-root',type=Path)
