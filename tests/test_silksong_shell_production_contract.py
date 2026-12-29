@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'ShermaDual/silksong/src/dualscreen'
+SOURCE = ROOT / 'silksong/src/dualscreen'
 FRAME = ROOT / 'shared/src/DsFrame'
 
 
@@ -27,7 +27,7 @@ _spec.loader.exec_module(extractor)
 
 class SilksongProductionShellContracts(unittest.TestCase):
     def test_fixture_compiles_complete_authoritative_entry_shell_and_pane_builds(self):
-        entrypoints = json.loads((ROOT/'ShermaDual/silksong/entrypoints.json').read_text(encoding='utf-8'))['entryPoints']
+        entrypoints = json.loads((ROOT/'silksong/entrypoints.json').read_text(encoding='utf-8'))['entryPoints']
         self.assertEqual(1, sum(value.get('className') == 'DualScreenV2' and
                                 value.get('methodName') == 'Bootstrap' and
                                 value.get('loadTypes') == 0 for value in entrypoints))

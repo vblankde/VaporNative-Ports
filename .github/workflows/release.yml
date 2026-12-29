@@ -16,14 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
-      - run: make verify
-      - name: Publish
+      - run: make test
+      - name: Pack and publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          number="$(git rev-list --count HEAD)"
-          gh release create "v$number" --target "$GITHUB_SHA" --title "Ports $number" --notes "" \
-            build/ports.json build/*.zip
+          tag="$(date -u +%Y.%m.%d)"
+          count=1
+          while gh release view "$tag" > /dev/null 2>&1; do
+            count=$((count + 1))
+            tag="$(date -u +%Y.%m.%d).$count"
+          done
+          gh release download --pattern ports.json --dir published
+          python3 scripts/pack.py "$tag" published/ports.json
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Vapor Native Ports, $(date -u '+%-d %b %Y')" \
+            --notes-file build/notes.md build/ports.json build/*.zip
