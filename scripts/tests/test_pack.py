@@ -43,7 +43,6 @@ class PackTest(unittest.TestCase):
         self.assertEqual((1, 7), (listing["format"], listing["number"]))
         port, = listing["ports"]
         data = (output / "game.zip").read_bytes()
-        self.assertEqual(len(data), port["bytes"])
         self.assertEqual(hashlib.sha256(data).hexdigest(), port["sha256"])
         self.assertTrue(port["url"].endswith("/v7/game.zip"))
         self.assertEqual("game", port["port"]["id"])

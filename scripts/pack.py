@@ -20,10 +20,9 @@ def files(root, port):
 
 
 def pack(root, port, target):
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(target, "w") as archive:
         for name, path in files(root, port).items():
             entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, path.read_bytes())
 
 
@@ -36,7 +35,6 @@ def pack_all(root, output, number):
         pack(root, port, target)
         ports.append({
             "url": f"{DOWNLOADS}/v{number}/{target.name}",
-            "bytes": target.stat().st_size,
             "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
             "port": json.loads(description.read_text(encoding="utf-8")),
         })

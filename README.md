@@ -16,7 +16,7 @@ A port is our own code. It has no game files: the launcher builds each game on t
 | `ShermaDual/silksong` | Silksong's bottom screen and inventory touch |
 | `shared` | What both games use: the bottom screen's frame, controller fixes, resolution, vibration and achievements |
 | `tests` | Tests for the code above |
-| `scripts` | Testing, packing and signing |
+| `scripts` | Testing and packing |
 
 ## A port
 
@@ -28,7 +28,8 @@ A port is our own code. It has no game files: the launcher builds each game on t
 | `src` | The code itself |
 
 - **List every new entry point in `entrypoints.json`.** One that is missing there never runs, and nothing reports it.
-- `launcher` in `port.json` is the launcher version of the port format it needs.
+- `launcher` in `port.json` is the version of the port format it needs. Raise it when a port needs something older launchers don't have.
+- Never remove a field from `port.json`: older launchers still read it.
 
 ## Building
 
@@ -43,7 +44,7 @@ make verify    # run every test and pack the ports
 
 ## Releases
 
-The Release ports workflow packs every port and publishes them with a signed list. The launcher refuses a list with a wrong signature, and a port that doesn't match the list.
+The Release ports workflow packs every port and publishes them with a list of their SHA-256 checksums. The launcher refuses a download that doesn't match its checksum.
 
 ## Credits and licence
 
