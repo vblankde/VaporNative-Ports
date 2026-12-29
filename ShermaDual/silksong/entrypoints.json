@@ -1,0 +1,18 @@
+{
+  "entryPoints": [
+    {"className": "ResolutionConfigurator", "methodName": "Apply", "loadTypes": 1},
+    {"className": "PerfOverlay", "methodName": "Bootstrap", "loadTypes": 2},
+    {"className": "DualScreenV2", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "InventoryTouchInput", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "GameMenuBridge", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "SteamAchievements", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "ShaderWarmup", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "AndroidRumble", "methodName": "Bootstrap", "loadTypes": 0},
+    {"nameSpace": "ShermaDual.Controllers", "className": "GamepadCommandAlias", "methodName": "Bootstrap", "loadTypes": 0},
+    {"nameSpace": "ShermaDual.Controllers", "className": "TapLatch", "methodName": "Bootstrap", "loadTypes": 1},
+    {"nameSpace": "ShermaDual.Controllers", "className": "TriggerClick", "methodName": "Bootstrap", "loadTypes": 1},
+    {"nameSpace": "ShermaDual.Controllers", "className": "PadEventOrder", "methodName": "Bootstrap", "loadTypes": 1},
+    {"nameSpace": "ShermaDual.Controllers", "className": "FrameDeadlineHint", "methodName": "Bootstrap", "loadTypes": 0},
+    {"nameSpace": "ShermaDual.Controllers", "className": "ControllerRecovery", "methodName": "Bootstrap", "loadTypes": 0}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "silksong",
+  "launcher": 1,
+  "runtimeStorageKey": "ss",
+  "displayName": "Hollow Knight: Silksong",
+  "artFocus": 0.51,
+  "steamAppId": 1030300,
+  "steamDepotId": 1030303,
+  "downloadBytes": 9900000000,
+  "saves": {
+    "folder": "default",
+    "synced": "user[1-4](_[0-9]+(\\.[0-9]+)*)?\\.dat|shared\\.dat|Restore_Points[1-4]/(NODEL)?restoreData[0-9]+\\.dat",
+    "steamFolder": "%WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/",
+    "steamAccountFolder": true,
+    "steamMaximumFiles": 256
+  },
+  "unityVersion": "6000.0.52f1",
+  "currentGameVersion": "1.0.29980",
+  "dataDirectoryName": "Hollow Knight Silksong_Data",
+  "executableNames": ["Hollow Knight Silksong", "Hollow Knight Silksong.x86_64"],
+  "contentLayout": "ADDRESSABLES",
+  "addressablesRoot": "StreamingAssets/aa/StandaloneLinux64",
+  "patchAssembly": "SilksongPatches.dll",
+  "replacesSaveIo": true,
+  "installSeconds": {"download": 681, "copy": 290, "convert": 184, "compile": 821, "image": 10, "content": 432}
+}

@@ -1,0 +1,403 @@
+#if UNITY_ANDROID && !UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using ShermaDual.DualScreen;
+using UnityEngine;
+
+namespace HollowKnightPatches
+{
+    /// <summary>
+    /// Owns the direct-display transport for the existing ShermaDual runtime.
+    /// It creates no game UI; the reference partials continue to own every
+    /// HUD, frame, page, overlay, and transition decision.
+    /// </summary>
+    public sealed class HkDirectDisplayAdapter : MonoBehaviour, IDirectDisplayContent
+    {
+        const int DisplayIndex = 1;
+        const int AttributeLayer = 3;
+        const int HudLayer = 6;
+        const int FallbackWidth = 1240;
+        const int FallbackHeight = 1080;
+        const string EnabledKey = "dualscreen_enabled";
+
+        static HkDirectDisplayAdapter _instance;
+
+        readonly List<DirectDisplayPixelContact> _pixelContacts =
+            new List<DirectDisplayPixelContact>(4);
+        readonly List<Camera> _extraCameras = new List<Camera>(2);
+
+        DirectDisplayPresentation _presentation;
+        DirectDisplayHost _host;
+        HKDualScreen _reference;
+        int _displayCount;
+        bool _shutdown;
+        bool _contentDisposed;
+        bool _productEnabled = true;
+
+        internal Camera AttributeCamera =>
+            _presentation != null ? _presentation.Camera : null;
+        internal Camera HudCamera =>
+            _presentation != null ? _presentation.OverlayCamera : null;
+        internal int PanelWidth =>
+            _presentation != null && _presentation.Width > 0
+                ? _presentation.Width : FallbackWidth;
+        internal int PanelHeight =>
+            _presentation != null && _presentation.Height > 0
+                ? _presentation.Height : FallbackHeight;
+        internal bool IsTransportActive => _host != null && _host.IsActive;
+
+        /// <summary>The content canvas root the lower-screen shell is built in.</summary>
+        internal RectTransform ContentRoot =>
+            _presentation != null && _presentation.Ready ? _presentation.Root : null;
+        /// <summary>This frame's lower-panel contacts in panel pixels (bottom-left).</summary>
+        internal IReadOnlyList<DirectDisplayPixelContact> PixelContacts => _pixelContacts;
+        /// <summary>The frame PixelContacts were collected on.</summary>
+        internal int TouchFrame => _touchFrame;
+        internal bool TouchCanceledThisFrame =>
+            _touchFrame == Time.frameCount && _touchCanceled;
+
+        int _touchFrame = -1;
+        bool _touchCanceled;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        public static void Bootstrap()
+        {
+            PortSettings.Changed += Apply;
+            Apply();
+        }
+
+        static void Apply()
+        {
+            if (_instance != null) _instance.ApplyEnabled();
+            if (!IsProductionEnabled() || _instance != null) return;
+
+            var go = new GameObject("__HollowKnightShermaDualTransport__");
+            DontDestroyOnLoad(go);
+            _instance = go.AddComponent<HkDirectDisplayAdapter>();
+        }
+
+        public static bool IsProductionEnabled() => PortSettings.GetBool(EnabledKey);
+
+        static int ReadPositiveConfigInt(string key, int fallback)
+        {
+            return fallback;
+        }
+
+        static void TryStep(Action step, List<Exception> failures)
+        {
+            try { step(); }
+            catch (Exception e) { failures.Add(e); }
+        }
+
+        static void LogFailures(string context, List<Exception> failures)
+        {
+            if (failures.Count > 0)
+                Debug.LogError(new AggregateException(context, failures));
+        }
+
+        void Start()
+        {
+            DirectDisplayTouch.ConfigureTargetDisplay(DisplayIndex);
+            DirectDisplayTouch.Enabled = false;
+
+            _presentation = new DirectDisplayPresentation(
+                transform,
+                DisplayIndex,
+                AttributeLayer,
+                HudLayer,
+                FallbackWidth,
+                FallbackHeight,
+                ReadPositiveConfigInt);
+            _host = new DirectDisplayHost(
+                requestActivation: RequestActivation,
+                setPresentationVisible: visible =>
+                {
+                    if (_presentation != null) _presentation.SetVisible(visible);
+                },
+                setTouchFenceActive: SetTouchFenceActive,
+                releasePresentation: ReleasePresentation);
+            _host.AttachContent(this);
+            ApplyEnabled();
+
+            _displayCount = Display.displays.Length;
+            Display.onDisplaysUpdated += OnDisplaysUpdated;
+            _host.SetDisplayPresent(_displayCount > DisplayIndex);
+        }
+
+        void RequestActivation()
+        {
+            if (_shutdown || _host == null || _host.IsDisposed) return;
+            StartCoroutine(Bringup());
+        }
+
+        IEnumerator Bringup()
+        {
+            var presentation = _presentation;
+            var host = _host;
+            if (presentation == null || host == null) yield break;
+
+            yield return presentation.Bringup();
+            if (_shutdown || host.IsDisposed || !ReferenceEquals(_host, host) ||
+                !ReferenceEquals(_presentation, presentation))
+                yield break;
+
+            bool present = Display.displays.Length > DisplayIndex;
+            host.SetDisplayPresent(present);
+            if (!present || !presentation.Ready)
+            {
+                host.SetPresentationReady(false);
+                yield break;
+            }
+
+            if (_reference == null)
+            {
+                _reference = HKDualScreen.EnsureStarted();
+                _reference.BindDirectDisplay(this);
+            }
+
+            host.SetPresentationReady(
+                true,
+                presentation.Width,
+                presentation.Height);
+            Debug.Log("[HK ShermaDual] direct display ready " +
+                      presentation.Width + "x" + presentation.Height);
+        }
+
+        void Update()
+        {
+            if (_host == null || !_host.IsActive || _presentation == null ||
+                !_presentation.Ready)
+                return;
+
+            DirectDisplayTouch.CollectTargetDisplay(_pixelContacts);
+            _touchCanceled = DirectDisplayTouch.TargetCanceledThisFrame;
+            _touchFrame = Time.frameCount;
+
+            DirectDisplayTouch.InstallFence(gameObject);
+        }
+
+        void OnDisplaysUpdated()
+        {
+            int current = Display.displays.Length;
+            _displayCount = current;
+            bool present = current > DisplayIndex;
+            var failures = new List<Exception>();
+
+            if (!present)
+            {
+                TryStep(() =>
+                {
+                    if (_host != null) _host.SetDisplayPresent(false);
+                }, failures);
+                TryStep(() =>
+                {
+                    if (_presentation != null) _presentation.MarkUnavailable();
+                }, failures);
+            }
+            else
+            {
+                TryStep(() =>
+                {
+                    if (_host != null) _host.SetDisplayPresent(true);
+                }, failures);
+            }
+            LogFailures("[HK ShermaDual] display update failed", failures);
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            var failures = new List<Exception>();
+            bool present = Display.displays.Length > DisplayIndex;
+            TryStep(() =>
+            {
+                if (_host != null) _host.SetDisplayPresent(present);
+            }, failures);
+            if (!present)
+            {
+                TryStep(() =>
+                {
+                    if (_presentation != null) _presentation.MarkUnavailable();
+                }, failures);
+            }
+            TryStep(() =>
+            {
+                if (_host != null) _host.SetPaused(paused);
+            }, failures);
+            LogFailures("[HK ShermaDual] pause transition failed", failures);
+        }
+
+        internal void SetProductEnabled(bool enabled)
+        {
+            _productEnabled = enabled;
+            ApplyEnabled();
+        }
+
+        void ApplyEnabled()
+        {
+            if (_host != null) _host.SetEnabled(_productEnabled && IsProductionEnabled());
+        }
+
+        internal Camera CreateRoleCamera(
+            string name,
+            int layer,
+            int depth,
+            CameraClearFlags clearFlags)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.layer = layer;
+            var camera = go.AddComponent<Camera>();
+            camera.targetDisplay = DisplayIndex;
+            camera.orthographic = true;
+            camera.aspect = (float)PanelWidth / PanelHeight;
+            camera.cullingMask = 1 << layer;
+            camera.clearFlags = clearFlags;
+            camera.backgroundColor = Color.black;
+            camera.nearClipPlane = -100f;
+            camera.farClipPlane = 100f;
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            camera.useOcclusionCulling = false;
+            camera.depth = depth;
+            _extraCameras.Add(camera);
+            return camera;
+        }
+
+        internal void ConfigureSharedRoleCameras()
+        {
+            ConfigureRoleCamera(AttributeCamera, AttributeLayer, 99,
+                                CameraClearFlags.Nothing);
+            ConfigureRoleCamera(HudCamera, HudLayer, 100,
+                                CameraClearFlags.Nothing);
+        }
+
+        static void ConfigureRoleCamera(
+            Camera camera,
+            int layer,
+            int depth,
+            CameraClearFlags clearFlags)
+        {
+            if (camera == null) return;
+            camera.gameObject.layer = layer;
+            camera.targetDisplay = DisplayIndex;
+            camera.orthographic = true;
+            camera.cullingMask = 1 << layer;
+            camera.clearFlags = clearFlags;
+            camera.backgroundColor = Color.black;
+            camera.depth = depth;
+        }
+
+        internal void RenderBlackSafetyFrame(Camera clearCamera)
+        {
+            if (clearCamera == null) return;
+            bool wasEnabled = clearCamera.enabled;
+            CameraClearFlags oldFlags = clearCamera.clearFlags;
+            int oldMask = clearCamera.cullingMask;
+            try
+            {
+                clearCamera.enabled = false;
+                clearCamera.targetDisplay = DisplayIndex;
+                clearCamera.rect = new Rect(0f, 0f, 1f, 1f);
+                clearCamera.clearFlags = CameraClearFlags.SolidColor;
+                clearCamera.backgroundColor = Color.black;
+                clearCamera.cullingMask = 0;
+                clearCamera.Render();
+            }
+            finally
+            {
+                clearCamera.clearFlags = oldFlags;
+                clearCamera.cullingMask = oldMask;
+                clearCamera.enabled = wasEnabled;
+            }
+        }
+
+        void SetTouchFenceActive(bool active)
+        {
+            DirectDisplayTouch.Enabled = active;
+            if (active) DirectDisplayTouch.InstallFence(gameObject);
+            else
+            {
+                _pixelContacts.Clear();
+                _touchCanceled = true;
+                _touchFrame = Time.frameCount;
+                DirectDisplayTouch.RemoveFence();
+            }
+        }
+
+        public void SetTransportActive(bool active)
+        {
+            try
+            {
+                if (_reference != null) _reference.SetDirectDisplayActive(active);
+            }
+            finally
+            {
+                if (!active && _reference != null)
+                    RenderBlackSafetyFrame(_reference.ClearCamera);
+            }
+        }
+
+        public void OnPanelGeometry(float width, float height)
+        {
+            if (_reference != null)
+                _reference.OnDirectPanelGeometry(width, height);
+        }
+
+        public void Dispose()
+        {
+            if (_contentDisposed) return;
+            if (_reference != null)
+                _reference.ShutdownDirectDisplayAndRestore();
+            if (!_contentDisposed) OnReferenceTeardownComplete(_reference);
+        }
+
+        internal void OnReferenceTeardownComplete(HKDualScreen reference)
+        {
+            if (_contentDisposed) return;
+            if (_reference != null && reference != null &&
+                !ReferenceEquals(_reference, reference))
+                throw new InvalidOperationException(
+                    "unexpected Hollow Knight teardown owner");
+            _reference = null;
+            for (int i = 0; i < _extraCameras.Count; i++)
+                if (_extraCameras[i] != null)
+                    Destroy(_extraCameras[i].gameObject);
+            _extraCameras.Clear();
+            _contentDisposed = true;
+        }
+
+        internal void OnReferenceRestoreCompleted()
+        {
+            if (_host != null && !_host.IsDisposed)
+                _host.AcknowledgeContentInactiveAndReconcile();
+        }
+
+        void ReleasePresentation()
+        {
+            if (_presentation == null) return;
+            _presentation.Dispose();
+            _presentation = null;
+        }
+
+        void OnApplicationQuit() { Shutdown(); }
+        void OnDestroy() { Shutdown(); }
+
+        void Shutdown()
+        {
+            if (_shutdown) return;
+            _shutdown = true;
+            if (ReferenceEquals(_instance, this)) _instance = null;
+
+            var failures = new List<Exception>();
+            TryStep(() => Display.onDisplaysUpdated -= OnDisplaysUpdated, failures);
+            if (_host != null) TryStep(() => _host.Dispose(), failures);
+            _host = null;
+            TryStep(() => DirectDisplayTouch.RemoveFence(), failures);
+            TryStep(ReleasePresentation, failures);
+            LogFailures("[HK ShermaDual] shutdown failed", failures);
+        }
+    }
+}
+#endif

@@ -1,0 +1,24 @@
+name: Setup
+description: Get the tools the checks need
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo "VAPORNATIVE_CACHE=$GITHUB_WORKSPACE/.cache" >> "$GITHUB_ENV"
+
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+
+    - uses: actions/cache@v4
+      id: unity
+      with:
+        path: .cache/unity-player
+        key: unity-player-${{ hashFiles('scripts/fetch-unity.sh') }}
+
+    - if: steps.unity.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends libarchive-tools
