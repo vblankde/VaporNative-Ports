@@ -1,6 +1,6 @@
 using System;
 using Xunit;
-using ShermaDual.DualScreen;
+using VaporNative.DualScreen;
 
 public sealed class SilksongHudLifecycleTests
 {

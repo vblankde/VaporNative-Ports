@@ -62,7 +62,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     public static class TapLatch
     {

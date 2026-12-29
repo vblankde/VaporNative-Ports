@@ -69,7 +69,7 @@ namespace HollowKnightPatches.Lower
                               new Vector2(r.x / src.width, r.y / src.height));
                 RenderTexture.active = rt;
                 tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
-                    { name = "shermadual_tab_glyph", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                    { name = "vapornative_tab_glyph", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 tex.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
                 tex.Apply(false);
                 var done = tex;

@@ -8,7 +8,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ShermaDual.DualScreen
+namespace VaporNative.DualScreen
 {
     public class DirectDisplayPresentation : IDisposable
     {

@@ -4,7 +4,7 @@
 // rendering and hit testing share one measured viewport.
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-using ShermaDual.DualScreen;
+using VaporNative.DualScreen;
 using UnityEngine;
 
 public sealed class DsPresentation : DirectDisplayPresentation

@@ -27,7 +27,7 @@ using System.Reflection;
 using InControl;
 using UnityEngine;
 
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     public class GamepadCommandAlias : MonoBehaviour
     {

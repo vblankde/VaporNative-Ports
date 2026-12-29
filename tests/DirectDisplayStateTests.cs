@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using ShermaDual.DualScreen;
+using VaporNative.DualScreen;
 using Xunit;
 
 public sealed class DirectDisplayStateTests

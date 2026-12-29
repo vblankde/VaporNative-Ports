@@ -1,4 +1,4 @@
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     /// <summary>
     /// "Tap to select, tap again to confirm" for the inventory of both games.

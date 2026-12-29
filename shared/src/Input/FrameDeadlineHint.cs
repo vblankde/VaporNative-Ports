@@ -23,7 +23,7 @@ using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
 
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     public class FrameDeadlineHint : MonoBehaviour
     {

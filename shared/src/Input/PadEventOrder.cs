@@ -33,7 +33,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.Utilities;
 
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     public static class PadEventOrder
     {

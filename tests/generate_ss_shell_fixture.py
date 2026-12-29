@@ -225,7 +225,7 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
                '#pragma warning disable CS0649, CS0414, CS0169 // Typed native-data boundaries retain original fields.\n'
                'namespace SsShellContracts;\n'
                'using System;\nusing System.Collections;\nusing System.Collections.Generic;\n'
-               'using ShermaDual.DualScreen;\nusing SsShellContracts.Engine;\n'
+               'using VaporNative.DualScreen;\nusing SsShellContracts.Engine;\n'
                'using UnityEngine = SsShellContracts.Engine;\n'
                'using SsShellContracts.GlobalEnums;\n'
                'using TMProOld = SsShellContracts.Engine;\n'

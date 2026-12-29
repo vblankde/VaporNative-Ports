@@ -5,7 +5,7 @@
 // and never names a game type itself.
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-using ShermaDual.DualScreen;
+using VaporNative.DualScreen;
 using UnityEngine;
 
 /// <summary>The resident HUD drawn in the shell's header band.</summary>

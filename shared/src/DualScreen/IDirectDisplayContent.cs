@@ -1,4 +1,4 @@
-namespace ShermaDual.DualScreen
+namespace VaporNative.DualScreen
 {
     public interface IDirectDisplayContent : System.IDisposable
     {

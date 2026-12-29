@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     public readonly struct ControllerBinding<TGamepad, TBinding>
         where TGamepad : class
