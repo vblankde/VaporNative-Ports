@@ -161,7 +161,7 @@ namespace HollowKnightPatches
                 true,
                 presentation.Width,
                 presentation.Height);
-            Debug.Log("[HK Vapor Native] direct display ready " +
+            Debug.Log("[Hollow Knight] direct display ready " +
                       presentation.Width + "x" + presentation.Height);
         }
 
@@ -203,7 +203,7 @@ namespace HollowKnightPatches
                     if (_host != null) _host.SetDisplayPresent(true);
                 }, failures);
             }
-            LogFailures("[HK Vapor Native] display update failed", failures);
+            LogFailures("[Hollow Knight] display update failed", failures);
         }
 
         void OnApplicationPause(bool paused)
@@ -225,7 +225,7 @@ namespace HollowKnightPatches
             {
                 if (_host != null) _host.SetPaused(paused);
             }, failures);
-            LogFailures("[HK Vapor Native] pause transition failed", failures);
+            LogFailures("[Hollow Knight] pause transition failed", failures);
         }
 
         internal void SetProductEnabled(bool enabled)
@@ -396,7 +396,7 @@ namespace HollowKnightPatches
             _host = null;
             TryStep(() => DirectDisplayTouch.RemoveFence(), failures);
             TryStep(ReleasePresentation, failures);
-            LogFailures("[HK Vapor Native] shutdown failed", failures);
+            LogFailures("[Hollow Knight] shutdown failed", failures);
         }
     }
 }
