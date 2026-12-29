@@ -20,14 +20,10 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - run: make verify
-      - name: Sign the list
-        env:
-          PORTS_KEY: ${{ secrets.PORTS_KEY }}
-        run: bash scripts/sign.sh build/ports.json
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           number="$(git rev-list --count HEAD)"
           gh release create "v$number" --target "$GITHUB_SHA" --title "Ports $number" --notes "" \
-            build/ports.json build/ports.json.sig build/*.zip
+            build/ports.json build/*.zip
