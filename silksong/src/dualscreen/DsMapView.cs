@@ -132,8 +132,8 @@ public partial class DsMapView
         _rooms = MakeCamera("DsMapRooms", CameraClearFlags.SolidColor, 90f);
         _decor = MakeCamera("DsMapDecor", CameraClearFlags.Depth, 91f);
         // Off-screen cameras: keep the presentation's layer sweep away from them, as in HK.
-        ShermaDual.DualScreen.DirectDisplayPresentation.AddPrivateCamera(_rooms);
-        ShermaDual.DualScreen.DirectDisplayPresentation.AddPrivateCamera(_decor);
+        VaporNative.DualScreen.DirectDisplayPresentation.AddPrivateCamera(_rooms);
+        VaporNative.DualScreen.DirectDisplayPresentation.AddPrivateCamera(_decor);
 
         SetVisible(false);
     }
@@ -238,8 +238,8 @@ public partial class DsMapView
     public void Destroy()
     {
         SetVisible(false);
-        if (_rooms != null) ShermaDual.DualScreen.DirectDisplayPresentation.RemovePrivateCamera(_rooms);
-        if (_decor != null) ShermaDual.DualScreen.DirectDisplayPresentation.RemovePrivateCamera(_decor);
+        if (_rooms != null) VaporNative.DualScreen.DirectDisplayPresentation.RemovePrivateCamera(_rooms);
+        if (_decor != null) VaporNative.DualScreen.DirectDisplayPresentation.RemovePrivateCamera(_decor);
         // The lifetime component releases the texture, so the rig is the only
         // thing to destroy and the two paths cannot disagree about who owns it.
         if (_rig != null) { UnityEngine.Object.Destroy(_rig); _rig = null; }

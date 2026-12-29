@@ -76,7 +76,7 @@ public partial class HKDualScreen
         {
             var cam = _allCams[ci];
             if (cam == null || cam == hudCam2 || cam == effectsCam || cam == attrCam) continue;
-            if (ShermaDual.DualScreen.DirectDisplayPresentation.IsPrivateCamera(cam)) continue;   // the lower map's off-screen camera
+            if (VaporNative.DualScreen.DirectDisplayPresentation.IsPrivateCamera(cam)) continue;   // the lower map's off-screen camera
             int m = cam.cullingMask;
             int want = m & ~privMask;
             if (cam == topHud) want |= 1 << hudLayer;

@@ -3,13 +3,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using ShermaDual.DualScreen;
+using VaporNative.DualScreen;
 using UnityEngine;
 
 namespace HollowKnightPatches
 {
     /// <summary>
-    /// Owns the direct-display transport for the existing ShermaDual runtime.
+    /// Owns the direct-display transport for the existing dual-screen runtime.
     /// It creates no game UI; the reference partials continue to own every
     /// HUD, frame, page, overlay, and transition decision.
     /// </summary>
@@ -73,7 +73,7 @@ namespace HollowKnightPatches
             if (_instance != null) _instance.ApplyEnabled();
             if (!IsProductionEnabled() || _instance != null) return;
 
-            var go = new GameObject("__HollowKnightShermaDualTransport__");
+            var go = new GameObject("__HollowKnightVaporNativeTransport__");
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<HkDirectDisplayAdapter>();
         }
@@ -161,7 +161,7 @@ namespace HollowKnightPatches
                 true,
                 presentation.Width,
                 presentation.Height);
-            Debug.Log("[HK ShermaDual] direct display ready " +
+            Debug.Log("[HK Vapor Native] direct display ready " +
                       presentation.Width + "x" + presentation.Height);
         }
 
@@ -203,7 +203,7 @@ namespace HollowKnightPatches
                     if (_host != null) _host.SetDisplayPresent(true);
                 }, failures);
             }
-            LogFailures("[HK ShermaDual] display update failed", failures);
+            LogFailures("[HK Vapor Native] display update failed", failures);
         }
 
         void OnApplicationPause(bool paused)
@@ -225,7 +225,7 @@ namespace HollowKnightPatches
             {
                 if (_host != null) _host.SetPaused(paused);
             }, failures);
-            LogFailures("[HK ShermaDual] pause transition failed", failures);
+            LogFailures("[HK Vapor Native] pause transition failed", failures);
         }
 
         internal void SetProductEnabled(bool enabled)
@@ -396,7 +396,7 @@ namespace HollowKnightPatches
             _host = null;
             TryStep(() => DirectDisplayTouch.RemoveFence(), failures);
             TryStep(ReleasePresentation, failures);
-            LogFailures("[HK ShermaDual] shutdown failed", failures);
+            LogFailures("[HK Vapor Native] shutdown failed", failures);
         }
     }
 }

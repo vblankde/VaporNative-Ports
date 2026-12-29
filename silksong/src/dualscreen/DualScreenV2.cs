@@ -4,7 +4,7 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System;
 using System.Collections;
-using ShermaDual.DualScreen;
+using VaporNative.DualScreen;
 using UnityEngine;
 
 [DefaultExecutionOrder(10000)]

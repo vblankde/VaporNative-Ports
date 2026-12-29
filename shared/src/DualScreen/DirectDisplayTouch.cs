@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 #endif
 
-namespace ShermaDual.DualScreen
+namespace VaporNative.DualScreen
 {
     public readonly struct DirectDisplayPixelContact
     {

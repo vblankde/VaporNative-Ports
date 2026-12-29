@@ -17,19 +17,19 @@ namespace SsShellContracts
             Assert.Same(live.Owner,DualScreenV2.Instance);
             Engine.Display.displays=new[]{new Engine.Display()};Engine.Display.Publish();
             Assert.False(screen.Ready);Assert.False(screen.Camera.enabled);Assert.False(screen.Canvas.enabled);
-            Assert.False(FixtureAccess.Field<ShermaDual.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
+            Assert.False(FixtureAccess.Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
             var panel=new Engine.Display();Engine.Display.displays=new[]{new Engine.Display(),panel};Engine.Display.Publish();
             EngineBoundary.DrainBringup();live.Update();
             Assert.True(screen.Ready);Assert.Equal(1,panel.Activations);
             Assert.Same(root,screen.Root);Assert.Same(camera,screen.Camera);Assert.Same(shell,live.Shell);
-            Assert.True(FixtureAccess.Field<ShermaDual.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
+            Assert.True(FixtureAccess.Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
         }
 
         [Fact]
         public void Lifecycle_pause_resume_restores_on_first_eligible_entry_without_rebuilding_or_extra_activation()
         {
             using var live=new Live();var screen=FixtureAccess.Field<DsPresentation>(live.Owner,"_screen");
-            var host=FixtureAccess.Field<ShermaDual.DualScreen.DirectDisplayHost>(live.Owner,"_host");
+            var host=FixtureAccess.Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host");
             var root=screen.Root;var shell=live.Shell;
             FixtureAccess.Call(live.Owner,"OnApplicationPause",true);
             Assert.False(host.IsActive);Assert.False(screen.Camera.enabled);Assert.False(screen.Canvas.enabled);

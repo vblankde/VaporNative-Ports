@@ -45,7 +45,7 @@ public partial class HKDualScreen
             directDisplayRestorePending = failures.Count > 0;
             if (failures.Count == 1) throw failures[0];
             if (failures.Count > 1)
-                throw new AggregateException("ShermaDual route-back failed", failures);
+                throw new AggregateException("Dual screen route-back failed", failures);
             return;
         }
 
@@ -75,7 +75,7 @@ public partial class HKDualScreen
         TryDirectStep(RestoreRoutedLayers, failures);
         if (failures.Count == 1) throw failures[0];
         if (failures.Count > 1)
-            throw new AggregateException("ShermaDual object restoration failed", failures);
+            throw new AggregateException("Dual screen object restoration failed", failures);
     }
 
     static void TryDirectStep(Action step, List<Exception> failures)
@@ -98,7 +98,7 @@ public partial class HKDualScreen
             directDisplayRestorePending = true;
             if (failures.Count == 1) throw failures[0];
             throw new AggregateException(
-                "ShermaDual final route-back failed", failures);
+                "Dual screen final route-back failed", failures);
         }
 
         directDisplayRestorePending = false;
@@ -153,6 +153,6 @@ public partial class HKDualScreen
 
         if (failures.Count > 0)
             Debug.LogError(new AggregateException(
-                "ShermaDual final cleanup failed", failures));
+                "Dual screen final cleanup failed", failures));
     }
 }

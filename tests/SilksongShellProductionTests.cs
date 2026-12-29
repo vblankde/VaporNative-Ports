@@ -73,7 +73,7 @@ public partial class SilksongShellProductionTests
             Assert.Equal(ids[i],Page(shell,i).Id);Assert.Equal(types[i],Page(shell,i).GetType());
             Assert.NotNull(Field(Entries(shell)[i],"TabArt"));
         }
-        var host=Field<ShermaDual.DualScreen.DirectDisplayHost>(live.Owner,"_host");
+        var host=Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host");
         Assert.True(host.IsActive);Assert.Same(Field(live.Owner,"_shellContent"),Field(host,"_content"));
         Assert.Equal("map",shell.ActiveId);Assert.True(Field<bool>(Entries(shell)[4],"Built"));
         for(int i=0;i<4;i++)Assert.False(Field<bool>(Entries(shell)[i],"Built"));
@@ -264,7 +264,7 @@ public partial class SilksongShellProductionTests
         var presentation=Field<DsPresentation>(live.Owner,"_screen");
         Assert.False(presentation.Camera.enabled);Assert.False(presentation.OverlayCamera.enabled);
         Assert.False(presentation.Canvas.enabled);Assert.False(presentation.OverlayCanvas.enabled);
-        Assert.False(Field<ShermaDual.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
+        Assert.False(Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
         Call(live.Owner,"OnApplicationPause",false);live.Update();NothingShown(live);
         replacement.Pause(false);live.Update();Assert.True(Child(live.Root,"body").gameObject.activeInHierarchy);
     }

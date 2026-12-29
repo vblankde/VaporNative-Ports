@@ -9,7 +9,7 @@ using UnityGamepad = UnityEngine.InputSystem.Gamepad;
 using UnityInputDevice = UnityEngine.InputSystem.InputDevice;
 using UnityInputSystem = UnityEngine.InputSystem.InputSystem;
 
-namespace ShermaDual.Controllers
+namespace VaporNative.Controllers
 {
     /// <summary>
     /// Restores the public Input System -> InControl binding invariant after

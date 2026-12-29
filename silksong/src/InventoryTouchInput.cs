@@ -27,7 +27,7 @@
 
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Collections.Generic;
-using ShermaDual.Controllers;
+using VaporNative.Controllers;
 using UnityEngine;
 
 public class InventoryTouchInput : MonoBehaviour

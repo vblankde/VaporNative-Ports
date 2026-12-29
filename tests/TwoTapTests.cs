@@ -1,6 +1,6 @@
-using ShermaDual.Controllers;
+using VaporNative.Controllers;
 using Xunit;
-using static ShermaDual.Controllers.TwoTap;
+using static VaporNative.Controllers.TwoTap;
 
 namespace SharedPatches.Tests;
 

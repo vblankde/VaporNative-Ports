@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 
-namespace ShermaDual.DualScreen
+namespace VaporNative.DualScreen
 {
     /// <summary>
     /// Owns the pure lifecycle state around a direct-display presentation.
