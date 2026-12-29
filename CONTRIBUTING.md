@@ -24,6 +24,48 @@
 - `launcher` in `port.json` is the version of the port format it needs. Raise it when a port needs something older launchers don't have.
 - Never remove a field from `port.json`: older launchers still read it.
 
+## What a port needs
+
+Vapor Native works with games made in Unity.
+
+### Every port
+
+| What | How it should work | Where |
+| :--- | :--- | :--- |
+| Close game | Saves first and says when it can't. It never closes with unsaved progress without asking | `src/GameExit.cs` |
+| Achievements | Unlock exactly when they do on Steam, with the game's own achievement names | `src/SteamOnline.cs` |
+| Saves | Every save file is synced, and the same save works on PC | `saves` in `port.json` |
+| Controller | Every button works, and the whole game can be played without touch | `shared/src/Input` |
+| In-game settings | A change in the in-game menu works while the game runs | `PortSettings.Changed` |
+| Single screen | The whole game can be played with the companion off | `dualscreen_enabled` |
+| Game details | Names, Steam ids, download size and the exact game version it was made for | `port.json` |
+
+### The companion
+
+The companion is what the port shows on the bottom screen. A port can do without one.
+
+- Show only what the game itself shows, with its own art and text.
+- Never take anything off the top screen by default. Moving something to the bottom screen has to be a setting the player can turn on and off.
+- Show nothing before the player has unlocked it in the game.
+
+### Never in a port
+
+- Game files
+- Code from a project whose licence doesn't allow it. List every project you use in `CREDITS.md`
+- Cheats, mods or skins
+
+### Test it on a device
+
+| Do this | Should happen |
+| :--- | :--- |
+| Install the game from the launcher and press Play | It starts |
+| Load a save from PC, play, and use Close game | The new save works on PC |
+| Use Close game where the game can't save, such as a cutscene | It asks before closing |
+| Earn an achievement | It pops up once and is on Steam |
+| Play with a controller only | Every menu and action works |
+| Turn Single screen on and off in the in-game menu | The companion goes away and comes back |
+| Leave the game for the home screen and come back | It goes on where you left it |
+
 ## Building
 
 You need .NET 8 and Python 3.
