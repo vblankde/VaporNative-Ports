@@ -28,7 +28,11 @@ jobs:
             count=$((count + 1))
             tag="$(date -u +%Y.%m.%d).$count"
           done
-          gh release download --pattern ports.json --dir published
-          python3 scripts/pack.py "$tag" published/ports.json
+          published=()
+          if [ "$(gh release list --limit 1 --json tagName --jq length)" != 0 ]; then
+            gh release download --pattern ports.json --dir published
+            published=(published/ports.json)
+          fi
+          python3 scripts/pack.py "$tag" "${published[@]}"
           gh release create "$tag" --target "$GITHUB_SHA" --title "Vapor Native Ports, $(date -u '+%-d %b %Y')" \
             --notes-file build/notes.md build/ports.json build/*.zip

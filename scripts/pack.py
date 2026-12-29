@@ -76,6 +76,5 @@ if __name__ == "__main__":
     output = ROOT / "build"
     tag, *published = sys.argv[1:] or ["local"]
     packed = pack_all(ROOT, output, tag)
-    if published:
-        listing = json.loads(Path(published[0]).read_text(encoding="utf-8"))
-        (output / "notes.md").write_text(notes(ROOT, packed, listing["ports"]), encoding="utf-8")
+    before = json.loads(Path(published[0]).read_text(encoding="utf-8"))["ports"] if published else []
+    (output / "notes.md").write_text(notes(ROOT, packed, before), encoding="utf-8")
