@@ -40,7 +40,7 @@ def pack_all(root, output, tag):
         port = description.parent
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
-        target = output / f"VaporNative-{name}-{version}.zip"
+        target = output / f"{name}-{version}.vapor"
         pack(root, port, target)
         ports.append({
             "url": f"{DOWNLOADS}/{tag}/{target.name}",

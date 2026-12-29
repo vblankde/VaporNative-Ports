@@ -35,7 +35,7 @@ class PackTest(unittest.TestCase):
         return output
 
     def test_a_port_carries_its_own_code_the_shared_code_and_the_licence(self):
-        with zipfile.ZipFile(self.packed() / "VaporNative-NewGame-1.0.0.zip") as archive:
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
             self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
 
     def test_the_list_names_the_exact_file(self):
@@ -43,15 +43,15 @@ class PackTest(unittest.TestCase):
         listing = json.loads((output / "ports.json").read_text())
         self.assertEqual(1, listing["format"])
         port, = listing["ports"]
-        data = (output / "VaporNative-NewGame-1.0.0.zip").read_bytes()
+        data = (output / "NewGame-1.0.0.vapor").read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), port["sha256"])
-        self.assertTrue(port["url"].endswith("/2026.12.29/VaporNative-NewGame-1.0.0.zip"))
+        self.assertTrue(port["url"].endswith("/2026.12.29/NewGame-1.0.0.vapor"))
         self.assertEqual(("new-game", "1.0.0"), (port["port"]["id"], port["version"]))
 
     def test_the_same_source_packs_to_the_same_bytes(self):
-        first = (self.packed("one") / "VaporNative-NewGame-1.0.0.zip").read_bytes()
+        first = (self.packed("one") / "NewGame-1.0.0.vapor").read_bytes()
         (self.root / "new-game/src/Game.cs").touch()
-        self.assertEqual(first, (self.packed("two") / "VaporNative-NewGame-1.0.0.zip").read_bytes())
+        self.assertEqual(first, (self.packed("two") / "NewGame-1.0.0.vapor").read_bytes())
 
     def ports(self, folder="out"):
         return pack.pack_all(self.root, Path(self.work.name) / folder, "2026.12.29")
