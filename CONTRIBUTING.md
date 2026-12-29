@@ -26,7 +26,7 @@
 
 ## What a port needs
 
-The launcher builds Unity games on the device. The achievements in `shared` work with games built like Team Cherry's, so a game from another studio needs its own.
+Vapor Native works with games made in Unity.
 
 ### Every port
 
@@ -45,7 +45,7 @@ The launcher builds Unity games on the device. The achievements in `shared` work
 The companion is what the port shows on the bottom screen. A port can do without one.
 
 - Show only what the game itself shows, with its own art and text.
-- Never take anything off the top screen, unless the player chooses to move it.
+- Never take anything off the top screen by default. Moving something to the bottom screen has to be a setting the player can turn on and off.
 - Show nothing before the player has unlocked it in the game.
 
 ### Never in a port
