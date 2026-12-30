@@ -18,10 +18,10 @@ class PackTest(unittest.TestCase):
         self.addCleanup(self.work.cleanup)
         self.root = Path(self.work.name) / "repo"
         self.write("LICENSE", "licence")
-        self.write("new-game/port.json", '{"id": "new-game", "displayName": "New Game", "launcher": 1}')
-        self.write("new-game/CHANGELOG.md", "## 1.0.0\n\n- First\n")
-        self.write("new-game/src/Game.cs", "game")
-        self.write("new-game/tests/Test.cs", "test")
+        self.write("games/new-game/port.json", '{"id": "new", "displayName": "New Game", "launcher": 1}')
+        self.write("games/new-game/CHANGELOG.md", "## 1.0.0\n\n- First\n")
+        self.write("games/new-game/src/Game.cs", "game")
+        self.write("games/new-game/tests/Test.cs", "test")
         self.write("shared/src/Port/Shared.cs", "shared")
 
     def write(self, name, text):
@@ -46,11 +46,11 @@ class PackTest(unittest.TestCase):
         data = (output / "NewGame-1.0.0.vapor").read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), port["sha256"])
         self.assertTrue(port["url"].endswith("/2026.12.29/NewGame-1.0.0.vapor"))
-        self.assertEqual(("new-game", "1.0.0"), (port["port"]["id"], port["version"]))
+        self.assertEqual(("new", "1.0.0"), (port["port"]["id"], port["version"]))
 
     def test_the_same_source_packs_to_the_same_bytes(self):
         first = (self.packed("one") / "NewGame-1.0.0.vapor").read_bytes()
-        (self.root / "new-game/src/Game.cs").touch()
+        (self.root / "games/new-game/src/Game.cs").touch()
         self.assertEqual(first, (self.packed("two") / "NewGame-1.0.0.vapor").read_bytes())
 
     def ports(self, folder="out"):
@@ -59,12 +59,12 @@ class PackTest(unittest.TestCase):
     def test_the_notes_list_every_version_since_the_last_release(self):
         first = self.ports()
         self.assertEqual("## New Game 1.0.0\n\n- First\n", pack.notes(self.root, first, []))
-        self.write("new-game/CHANGELOG.md", "## 1.0.2\n\n- Third\n\n## 1.0.1\n\n- Second\n\n## 1.0.0\n\n- First\n")
+        self.write("games/new-game/CHANGELOG.md", "## 1.0.2\n\n- Third\n\n## 1.0.1\n\n- Second\n\n## 1.0.0\n\n- First\n")
         self.assertEqual("## New Game 1.0.2\n\n- Third\n\n## New Game 1.0.1\n\n- Second\n", pack.notes(self.root, self.ports(), first))
 
     def test_a_new_version_alone_leaves_the_checksum(self):
         first = self.ports()
-        self.write("new-game/CHANGELOG.md", "## 1.0.1\n\n- Second\n")
+        self.write("games/new-game/CHANGELOG.md", "## 1.0.1\n\n- Second\n")
         self.assertEqual(first[0]["sha256"], self.ports()[0]["sha256"])
 
     def test_changed_code_needs_a_new_version(self):
@@ -80,9 +80,9 @@ class PackTest(unittest.TestCase):
 
     def test_the_readme_shows_every_port_and_its_version(self):
         readme = (pack.ROOT / "README.md").read_text(encoding="utf-8")
-        for description in pack.ROOT.glob("*/port.json"):
+        for description in pack.ROOT.glob("games/*/port.json"):
             name = json.loads(description.read_text(encoding="utf-8"))["displayName"]
-            self.assertIn(f"| **{name}** | [{pack.changes(description.parent)[0][0]}]({description.parent.name}/CHANGELOG.md) |", readme)
+            self.assertIn(f"| **{name}** | [{pack.changes(description.parent)[0][0]}](games/{description.parent.name}/CHANGELOG.md) |", readme)
 
 
 if __name__ == "__main__":

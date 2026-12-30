@@ -11,6 +11,7 @@ public struct Vector2
     public static Vector2 zero=>new(0,0); public static Vector2 one=>new(1,1);
     public float sqrMagnitude=>x*x+y*y; public float magnitude=>MathF.Sqrt(sqrMagnitude);
     public static Vector2 ClampMagnitude(Vector2 v,float max){float m=v.magnitude;return m>max&&m>0f?new Vector2(v.x*max/m,v.y*max/m):v;}
+    public static implicit operator Vector2(Vector3 v)=>new(v.x,v.y);
     public static Vector2 operator +(Vector2 a,Vector2 b)=>new(a.x+b.x,a.y+b.y);
     public static Vector2 operator -(Vector2 a,Vector2 b)=>new(a.x-b.x,a.y-b.y);
     public static Vector2 operator *(Vector2 a,float b)=>new(a.x*b,a.y*b);
@@ -43,6 +44,7 @@ public struct Rect
 {
     public float x,y,width,height;
     public Rect(float x,float y,float w,float h){this.x=x;this.y=y;width=w;height=h;}
+    public Rect(Vector2 position,Vector2 size):this(position.x,position.y,size.x,size.y){}
     public float xMin=>x;public float yMin=>y;public float xMax=>x+width;public float yMax=>y+height;
     public Vector2 position=>new(x,y); public Vector2 size=>new(width,height);public Vector2 center=>new(x+width*.5f,y+height*.5f);
     public bool Contains(Vector2 p)=>p.x>=x&&p.x<xMax&&p.y>=y&&p.y<yMax;
@@ -236,7 +238,7 @@ public class Camera:MonoBehaviour
     public static int allCamerasCount=>Active.Count();
     public static int GetAllCameras(Camera[] into){var active=Active.ToArray();Array.Copy(active,into,active.Length);return active.Length;}
     public bool orthographic,allowHDR,allowMSAA,useOcclusionCulling;
-    public float nearClipPlane,farClipPlane,depth,orthographicSize,aspect;
+    public float nearClipPlane,farClipPlane,depth,orthographicSize,aspect;public Rect rect=new(0,0,1,1);
     public CameraClearFlags clearFlags;public Color backgroundColor;
     public bool enabled;public RenderTexture targetTexture;public int cullingMask=32,targetDisplay;
     public new bool isActiveAndEnabled=>enabled&&gameObject.activeInHierarchy;

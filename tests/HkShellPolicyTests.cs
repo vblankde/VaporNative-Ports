@@ -123,30 +123,16 @@ public sealed class HkShellPolicyTests
     }
 
     [Fact]
-    public void Hud_band_converts_header_space_to_bottom_panel_pixels()
+    public void Health_keeps_its_corner_in_bottom_panel_pixels()
     {
-        Assert.True(HkShellPolicy.HudBand(1240f, 1080f, 1000f, 200f, 2480f, 2160f, 10f, 0.62f, 0.62f,
+        Assert.True(HkShellPolicy.HudBand(1240f, 1080f, 20f, 10f, 400f, 150f, 2480f, 2160f, 6f,
             out float x, out float y, out float w, out float h));
-        Assert.Equal(20f, x); Assert.Equal(20f, y);
-        Assert.Equal(1240f, w, 3); Assert.Equal(228f, h, 3);
+        Assert.Equal(52f, x, 3); Assert.Equal(32f, y, 3);
+        Assert.Equal(776f, w, 3); Assert.Equal(288f, h, 3);
 
-        Assert.False(HkShellPolicy.HudBand(0f, 1080f, 1000f, 200f, 2480f, 2160f, 10f, 0.62f, 0.62f,
+        Assert.False(HkShellPolicy.HudBand(0f, 1080f, 0f, 0f, 400f, 150f, 2480f, 2160f, 6f,
             out _, out _, out _, out _));
-        Assert.False(HkShellPolicy.HudBand(1240f, 1080f, 1000f, 0f, 2480f, 2160f, 10f, 0.62f, 0.62f,
+        Assert.False(HkShellPolicy.HudBand(1240f, 1080f, 0f, 0f, 400f, 0f, 2480f, 2160f, 6f,
             out _, out _, out _, out _));
-        // A narrow header keeps its side padding rather than the 62% share.
-        Assert.True(HkShellPolicy.HudBand(1240f, 1080f, 30f, 200f, 1240f, 1080f, 10f, 0.62f, 0.62f,
-            out _, out _, out float narrow, out _));
-        Assert.Equal(10f, narrow, 3);
-    }
-
-    [Fact]
-    public void Hud_band_with_silksong_geometry_matches_its_capture_rect()
-    {
-        // Silksong's DsHudView: pad 6, width min(header - 2 pad, 74%), height header - pad.
-        Assert.True(HkShellPolicy.HudBand(1240f, 1080f, 1240f, 240f, 1240f, 1080f, 6f, 0.74f, 1f,
-            out float x, out float y, out float w, out float h));
-        Assert.Equal(6f, x); Assert.Equal(6f, y);
-        Assert.Equal(1240f * 0.74f, w, 3); Assert.Equal(234f, h, 3);
     }
 }

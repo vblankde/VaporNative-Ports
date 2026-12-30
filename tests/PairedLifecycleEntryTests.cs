@@ -2,14 +2,14 @@ using Xunit;
 
 namespace SsShellContracts
 {
-    public partial class SilksongShellProductionTests
+    public partial class SilksongMenuTests
     {
         [Fact]
         public void Lifecycle_display_loss_rebind_uses_actual_presentation_without_duplicate_shell_or_rig()
         {
             using var live=new Live();
             var screen=FixtureAccess.Field<DsPresentation>(live.Owner,"_screen");
-            var root=screen.Root;var camera=screen.Camera;var shell=live.Shell;
+            var root=screen.Root;var camera=screen.Camera;var shell=live.Menu;
             Assert.Equal(6,screen.ContentLayer);Assert.Equal(3,screen.OverlayLayer);
             Assert.Equal(1,Engine.Display.displays[1].Activations);
             Engine.GameObject.LastAdded=null;
@@ -21,7 +21,7 @@ namespace SsShellContracts
             var panel=new Engine.Display();Engine.Display.displays=new[]{new Engine.Display(),panel};Engine.Display.Publish();
             EngineBoundary.DrainBringup();live.Update();
             Assert.True(screen.Ready);Assert.Equal(1,panel.Activations);
-            Assert.Same(root,screen.Root);Assert.Same(camera,screen.Camera);Assert.Same(shell,live.Shell);
+            Assert.Same(root,screen.Root);Assert.Same(camera,screen.Camera);Assert.Same(shell,live.Menu);
             Assert.True(FixtureAccess.Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
         }
 
@@ -30,16 +30,16 @@ namespace SsShellContracts
         {
             using var live=new Live();var screen=FixtureAccess.Field<DsPresentation>(live.Owner,"_screen");
             var host=FixtureAccess.Field<VaporNative.DualScreen.DirectDisplayHost>(live.Owner,"_host");
-            var root=screen.Root;var shell=live.Shell;
+            var root=screen.Root;var shell=live.Menu;
             FixtureAccess.Call(live.Owner,"OnApplicationPause",true);
             Assert.False(host.IsActive);Assert.False(screen.Camera.enabled);Assert.False(screen.Canvas.enabled);
             FixtureAccess.Call(live.Owner,"OnApplicationPause",false);live.Update();
             Assert.True(host.IsActive);Assert.True(screen.Camera.enabled);Assert.True(screen.Canvas.enabled);
-            Assert.Same(root,screen.Root);Assert.Same(shell,live.Shell);
+            Assert.Same(root,screen.Root);Assert.Same(shell,live.Menu);
             Assert.Equal(1,Engine.Display.displays[1].Activations);
-            live.Manager.Pause(true);live.Update();NothingShown(live);
+            live.Manager.Pause(true);live.Update();Assert.False(live.Camera.enabled);
             live.Manager.Pause(false);live.Update();
-            Assert.True(((Engine.RectTransform)root.Find("body")).gameObject.activeInHierarchy);
+            Assert.True(live.Camera.enabled);
         }
 
     }

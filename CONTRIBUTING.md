@@ -4,8 +4,8 @@
 
 | Folder | What it holds |
 | :--- | :--- |
-| `hollow-knight` | Hollow Knight's bottom screen and inventory touch |
-| `silksong` | Silksong's bottom screen and inventory touch |
+| `games/hollow-knight` | Hollow Knight's bottom screen and inventory touch |
+| `games/hollow-knight-silksong` | Silksong's bottom screen and inventory touch |
 | `shared` | What both games use: the bottom screen's frame, controller fixes, resolution, vibration and achievements |
 | `tests` | Tests for the code above |
 | `scripts` | Testing and packing |
@@ -75,7 +75,7 @@ make verify    # run every test and pack the ports
 ```
 
 - The first run downloads 675 MB from Unity into `~/.cache/vapornative`.
-- To check the code against a real game, copy its `Managed` folder to `~/.cache/vapornative/games/silksong` or `~/.cache/vapornative/games/hollow-knight`.
+- To check the code against a real game, copy its `Managed` folder to `~/.cache/vapornative/games/hollow-knight` or `~/.cache/vapornative/games/hollow-knight-silksong`.
 
 ## Releases
 

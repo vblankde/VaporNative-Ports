@@ -18,7 +18,7 @@ suite() {
 }
 
 silksong_screen() {
-    dotnet build silksong/tests/DualScreenTests.csproj -o "$work/screen" --nologo -v quiet \
+    dotnet build games/hollow-knight-silksong/tests/DualScreenTests.csproj -o "$work/screen" --nologo -v quiet \
         "-p:Player=$unity/Managed" "-p:BaseIntermediateOutputPath=$work/obj/"
     dotnet "$work/screen/DualScreenTests.dll"
 }
@@ -27,7 +27,7 @@ suite ports dotnet test tests/SharedPatches.Tests.csproj -c Release --nologo
 suite fixtures python3 -m unittest discover -s tests
 suite pack python3 -m unittest discover -s scripts/tests
 suite silksong-screen silksong_screen
-for port in */port.json; do
+for port in games/*/port.json; do
     port="$(dirname "$port")"
     game="$(basename "$port")"
     managed="$VAPORNATIVE_CACHE/games/$game"
