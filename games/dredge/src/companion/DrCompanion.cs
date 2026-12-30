@@ -87,10 +87,11 @@ public sealed class DrCompanion : MonoBehaviour, IDirectDisplayContent
         _presentation.SweepCameras();
         var game = GameManager.Instance;
         UIController menus = game != null ? game.UI : null;
-        if (_screen != null && !_screen.BelongsTo(menus)) DropScreen();
-        if (_screen == null && menus != null && game.Player != null && game.IsPlaying)
-            _screen = new DrScreen(_presentation.Root, ContentLayer, menus);
-        if (_screen != null) _screen.Update(game);
+        bool sailing = menus != null && game.Player != null && game.IsPlaying;
+        if (_screen != null && !(sailing && _screen.BelongsTo(menus))) DropScreen();
+        if (!sailing) return;
+        if (_screen == null) _screen = new DrScreen(_presentation.Root, ContentLayer, menus);
+        _screen.Update(game);
     }
 
     void DropScreen()

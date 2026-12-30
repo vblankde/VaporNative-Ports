@@ -11,6 +11,7 @@ public sealed class DredgeStart : MonoBehaviour
         DontDestroyOnLoad(holder);
         holder.AddComponent<DredgeStart>();
         LogoVideo.Watch(holder);
+        QuitButton.Watch();
     }
 
     static void KeepLandscape()
