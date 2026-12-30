@@ -11,6 +11,7 @@ public static class ValheimStart
         PlatformManager.SetDistributionPlatform(new LauncherPlatform());
         TurnOffPlayFab();
         StandInForSteam();
+        VideoEnd.Watch();
     }
 
     static void TurnOffPlayFab() => PlayerPrefs.SetInt("ShouldTryAutoLogin", 0);
