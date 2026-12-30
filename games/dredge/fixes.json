@@ -5,6 +5,7 @@
   {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.Debug.get_unityLogger", "with": "GameLog.Logger"},
   {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.Application.Quit", "with": "NoSteam.StayOpen"},
   {"assembly": "Assembly-CSharp.dll", "replace": "ChromaSDK.ChromaAnimationAPI.IsChromaSDKAvailable", "with": "NoKeyboardLights.Available"},
+  {"assembly": "InControl.dll", "replace": "UnityEngine.Input.GetJoystickNames", "with": "Pads.Names"},
   {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.get_CanEmit", "with": "WithoutNewCode.CanWriteCode"},
   {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.UnityExtensions.SafeIsUnityNull", "with": "WithoutNewCode.IsNull"},
   {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.CreateWeakInstanceFieldGetter", "with": "WithoutNewCode.ReadField"},
