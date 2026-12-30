@@ -20,9 +20,9 @@ def generate(root, output):
             selected_utf8_lf_sha256=hashlib.sha256(text.encode()).hexdigest(),
             body_unchanged=True))
         bodies.append(text)
-    path = 'hollow-knight/src/dualscreen/HKDualScreen.cs'
+    path = 'games/hollow-knight/src/dualscreen/HKDualScreen.cs'
     record(path, 'RouteHealParticles', member((root / path).read_text(encoding='utf-8'), 'RouteHealParticles'))
-    path = 'hollow-knight/src/dualscreen/HKDualScreen.Util.cs'
+    path = 'games/hollow-knight/src/dualscreen/HKDualScreen.Util.cs'
     util = (root / path).read_text(encoding='utf-8')
     for name in ('SetLayerRecursive', 'RouteToLayer', 'RestoreRoutedLayers'):
         record(path, name, member(util, name))

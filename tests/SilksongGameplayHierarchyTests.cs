@@ -9,11 +9,11 @@ public partial class SilksongGameplayPerformanceTests
     [Fact]
     public void Settled_real_render_callbacks_do_not_revalidate_the_whole_native_hierarchy()
     {
-        DsTouch.Ready=true; DsGameData.InGame=true;
+        PortSettings.Health="bottom"; DsTouch.Ready=true; DsGameData.InGame=true;
         var canvas=new GameObject("secondary-canvas").AddComponent<Canvas>();
         canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.targetDisplay=DsPresentation.DISPLAY;
         var host=new GameObject("hud-host").AddComponent<RectTransform>();host.SetParent(canvas.transform);
-        var hud=new GameObject("hud-owner").AddComponent<DsHudView>();hud.Build(host,900,230);hud.SetVisible(true);
+        var hud=new GameObject("hud-owner").AddComponent<DsHudView>();hud.Build(host,900,230,1);hud.SetVisible(true);
         var primary=new GameObject("primary").AddComponent<Camera>();primary.enabled=true;primary.targetDisplay=0;primary.cullingMask=1<<5;
         try
         {
@@ -35,6 +35,6 @@ public partial class SilksongGameplayPerformanceTests
                 Assert.Equal(Time.frameCount,Field<int>(hud,"_hiddenFrame"));
             }
         }
-        finally {hud.Stop();}
+        finally {hud.Stop();PortSettings.Health=null;}
     }
 }

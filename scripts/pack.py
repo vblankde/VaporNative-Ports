@@ -36,7 +36,7 @@ def pack_all(root, output, tag):
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
     ports = []
-    for description in sorted(root.glob("*/port.json"), key=lambda path: path.parent.name):
+    for description in sorted(root.glob("games/*/port.json"), key=lambda path: path.parent.name):
         port = description.parent
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
@@ -55,6 +55,7 @@ def pack_all(root, output, tag):
 
 def notes(root, ports, published):
     before = {entry["port"]["id"]: entry for entry in published}
+    folders = {json.loads(path.read_text(encoding="utf-8"))["id"]: path.parent for path in root.glob("games/*/port.json")}
     lines = []
     for entry in ports:
         port = entry["port"]
@@ -63,7 +64,7 @@ def notes(root, ports, published):
             if old["sha256"] != entry["sha256"]:
                 raise SystemExit(f"{port['displayName']} changed but is still {entry['version']}. Add a version to its CHANGELOG.md.")
             continue
-        for version, text in changes(root / port["id"]):
+        for version, text in changes(folders[port["id"]]):
             if version == old.get("version"):
                 break
             lines.append(f"## {port['displayName']} {version}\n\n{text}\n")

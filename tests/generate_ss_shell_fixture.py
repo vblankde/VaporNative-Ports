@@ -43,9 +43,9 @@ def member(text, name):
 
 def generate(output, source_root, manifest, shared_source_root=None, frame_source_root=None):
     if shared_source_root is None:
-        shared_source_root = source_root.parents[2] / 'shared/src/DualScreen'
+        shared_source_root = source_root.parents[3] / 'shared/src/DualScreen'
     if frame_source_root is None:
-        frame_source_root = source_root.parents[2] / 'shared/src/DsFrame'
+        frame_source_root = source_root.parents[3] / 'shared/src/DsFrame'
     identity, parts = [], []
     def src(file):
         # The game-neutral frame moved to shared/src/DsFrame; an older
@@ -78,25 +78,18 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
     record('DsTouch.cs', 'DsTouch.MapToCanvas', mapping, mapping)
     whole(shared_source_root / 'DirectDisplayPresentation.cs',
           ('DirectDisplayPresentation', 'DirectDisplayCanvasScaler'))
-    whole('DsShell.cs',('DsShell',))
-    shell = class_text(src('DsShell.cs').read_text(encoding='utf-8'), 'DsShell')
-    for name in ('SetPaused', 'EndSlide', 'SettleSlide', 'SuspendPresentation'):
-        # Extra per-method identity only; the complete class above is always the
-        # compiled authority. Frozen pre-fix replay simply lacks the new helpers.
-        if re.search(r'^    [\w<>.?]+ ' + name + r'\(', shell, re.M) or name == 'SetPaused':
-            value = member(shell, name)
-            record('DsShell.cs', 'DsShell.'+name, value, value)
-    whole('DsLayout.cs',('DsLayout','DsGestureTarget','DsShellInput'))
+    whole('DsHealthPlace.cs',('DsHealthPlace','DsHealthPlaces'))
+    whole('DsGameMenu.cs',('IDsMenuCopy','DsGameMenu'))
+    whole('DsLayout.cs',('DsLayout',))
     whole('DsInput.cs',('DsGestureType','DsGesture','DsInput'))
     # The frame/host seam and Silksong's host and JNI polling partial (absent
     # from replay snapshots that predate the shared frame).
     if src('DsFrame.cs').exists():
-        whole('DsFrame.cs',('IDsHeaderHud','DsCursorArt','IDsFrameHost','DsFrame'))
+        whole('DsFrame.cs',('IDsHeaderHud','IDsFrameHost','DsFrame'))
         whole('SilksongFrameHost.cs',('SilksongFrameHost',))
         value=class_text(src('DsInputJni.cs').read_text(encoding='utf-8'),'DsInput')
         parts.append(value.replace('class DsInput','partial class DsInput',1))
         record('DsInputJni.cs','DsInput.JniPoll',value,parts[-1])
-    whole('DsZoomSlider.cs',('DsZoomSlider',))
     whole('DsHudRouting.cs',('DsHudRouting','DsHudRenderScope','DsHudSuppressionScope','DsHudFrame'))
     theme=src('DsTheme.cs').read_text(encoding='utf-8')
     declarations=re.findall(r'^    public (?:const [^;]+|static readonly Color [^;]+);',theme,re.M)
@@ -104,56 +97,6 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
     identity.append(dict(source=str(src('DsTheme.cs')),member='DsTheme.production-metrics-colors',
                          source_file_sha256=hashlib.sha256(src('DsTheme.cs').read_bytes()).hexdigest(),
                          declaration_utf8_lf_sha256=hashlib.sha256('\n'.join(declarations).encode()).hexdigest(),declaration_identical=True))
-    whole('IDsScreen.cs',('IDsHeaderTitle','DsStripItem','IDsTabStrip','IDsScreen'))
-    text=src('IDsScreen.cs').read_text(encoding='utf-8')
-    if 'interface IDsPresentationSuspend' in text:
-        whole('IDsScreen.cs',('IDsPresentationSuspend',))
-    whole('DsActions.cs',('DsActionPlace','DsAction','IDsActionBar','DsActionBar'))
-    # The pane prefixes contain actual production constants/properties/fields
-    # and complete Build bodies. Data collection/painting below these prefixes
-    # is a typed native-data/art boundary, never a replacement pane builder.
-    whole('DsScreens.cs',('DsGridScreen',))
-    whole('DsIconGrid.cs',('DsItem','DsSection'))
-    panes=(
-        ('DsIconGrid.cs','DsIconGrid',('Build',),()),
-        ('DsScreens.cs','DsInventoryScreen',('Build','Tick','OnGesture'),('ActionPane',)),
-        ('DsLoadoutScreen.cs','DsLoadoutScreen',('Build','OnShow','OnHide','Tick','ColumnHeight','ActionPane','ShowCrestPicker'),()),
-        ('DsTasksScreen.cs','DsTasksScreen',('Build','OnShow','OnHide','Tick','ActionPane','CollectActions','ToggleCompleted','OnGesture','HitTest'),()),
-        ('DsJournalScreen.cs','DsJournalScreen',('Build','OnShow','OnHide','Tick','OnGesture','HitTest'),()),
-    )
-    for file,name,names,_ in panes:
-        source=src(file).read_text(encoding='utf-8')
-        cls=class_text(source,name)
-        build=member(cls,'Build')
-        end=cls.index(build)+len(build)
-        prefix=cls[:end]
-        # Hash the prefix as a declaration slice and the full Build separately.
-        identity.append(dict(source=str(src(file)),member=name+'.production-prefix',
-                             source_file_sha256=hashlib.sha256(src(file).read_bytes()).hexdigest(),
-                             declaration_utf8_lf_sha256=hashlib.sha256(prefix.encode()).hexdigest(),declaration_identical=True))
-        pieces=[prefix.replace('class '+name,'partial class '+name,1)]
-        record(file,name+'.Build',build,build)
-        for name2 in names:
-            if name2=='Build': continue
-            value=member(cls,name2)
-            pieces.append(value)
-            record(file,name+'.'+name2,value,value)
-        if name == 'DsLoadoutScreen':
-            # Resident crest selection/animation state is declared by production,
-            # not invented by the native crest-art construction seam.
-            for pattern in (r'^    RectTransform _picker, _strip;',
-                            r'^    int _crestPick = -1;',
-                            r'^    float _stripFrom, _stripTo, _stripNow, _stripT = 1f;',
-                            r'^    bool _choosingCrest;'):
-                match = re.search(pattern, cls, re.M)
-                if not match: raise ValueError('Missing crest state ' + pattern)
-                value = match.group()
-                pieces.append(value)
-                identity.append(dict(source=str(src(file)), member=name+'.'+value.strip(),
-                    source_file_sha256=hashlib.sha256(src(file).read_bytes()).hexdigest(),
-                    declaration_utf8_lf_sha256=hashlib.sha256(value.encode()).hexdigest(), declaration_identical=True))
-        parts.append('\n'.join(pieces)+'\n}')
-    whole('DsMapScreen.cs',('DsMapScreen',))
     # Engine camera construction/native map discovery remains modeled, while
     # actual camera admission/late-render policy executes unchanged.
     text=src('DsMapView.cs').read_text(encoding='utf-8')
@@ -205,7 +148,7 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
     text=src('DsWidgets.cs').read_text(encoding='utf-8')
     cls=class_text(text,'DsWidgets')
     bodies=[]
-    for name in ('Rect','Box','Circle','HRule','VRule','RuleImage','Icon','Stretch','SetActive'):
+    for name in ('Rect','Icon','Stretch','SetActive'):
         value=member(cls,name)
         bodies.append(value)
         record('DsWidgets.cs','DsWidgets.'+name,value,value)
@@ -244,7 +187,7 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
-    parser.add_argument('--source-root',type=Path,default=Path(__file__).resolve().parents[1]/'silksong/src/dualscreen')
+    parser.add_argument('--source-root',type=Path,default=Path(__file__).resolve().parents[1]/'games/hollow-knight-silksong/src/dualscreen')
     parser.add_argument('--manifest',type=Path)
     parser.add_argument('--shared-source-root',type=Path)
     parser.add_argument('--frame-source-root',type=Path)

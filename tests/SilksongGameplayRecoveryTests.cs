@@ -9,7 +9,7 @@ public partial class SilksongGameplayPerformanceTests
     static DsHudView Hud()
     {
         var hud = new GameObject("hud").AddComponent<DsHudView>();
-        hud.Build(new GameObject("host").AddComponent<RectTransform>(), 900, 230);
+        hud.Build(new GameObject("host").AddComponent<RectTransform>(), 900, 230,1);
         return hud;
     }
     [Fact]
@@ -108,42 +108,5 @@ public partial class SilksongGameplayPerformanceTests
             Assert.True(Field<bool>(hud, "_failed")); Assert.False(Field<Camera>(hud, "_capture").enabled);
         }
         finally { hud.Stop(); }
-    }
-    [Fact]
-    public void Title_raw_language_and_header_geometry_changes_update_promptly()
-    {
-        var (shell, page) = Shell();
-        try
-        {
-            var title = Field<TextMeshProUGUI>(shell, "_headerTitle"); string first = title.text;
-            for (int i = 0; i < 20; i++) { shell.Tick(.016f); Assert.Same(first, title.text); }
-            page.HeaderTitle = "Citadelle"; shell.Tick(.016f); Assert.Equal("CITADELLE", title.text);
-            var hud = Field<DsHudView>(shell, "_hud"); hud.TitleRegion = new Rect(0, 100, 900, 60);
-            shell.Tick(.016f); Assert.Equal(-100, title.rectTransform.anchoredPosition.y);
-            Assert.Equal(54, title.rectTransform.sizeDelta.y);
-        }
-        finally { shell.Dispose(); }
-    }
-    [Fact]
-    public void Map_callbacks_remain_instance_bound_through_marker_mode_and_reset_fade()
-    {
-        var map = new DsMapScreen(); map.Build(new GameObject("map-host").AddComponent<RectTransform>()); map.Tick(.016f);
-        var actions = new List<DsAction>(); map.CollectActions(actions);
-        var toggle = actions[0].Invoke; var enter = actions.Find(a => a.Label == "MARKERS").Invoke;
-        Assert.NotNull(enter);
-        for (int i = 0; i < 120; i++) { actions.Clear(); map.CollectActions(actions); Assert.Same(toggle, actions[0].Invoke); }
-        enter(); actions.Clear(); map.CollectActions(actions); Assert.Equal("EXIT", actions[0].Label);
-        var exit = actions[0].Invoke;
-        for (int i = 0; i < 120; i++) { actions.Clear(); map.CollectActions(actions); Assert.Same(exit, actions[0].Invoke); }
-        exit(); Assert.False(map.StripOverride);
-        var view = Field<DsMapView>(map, "_view"); view.Pan(new Vector2(10, 0)); Set(map, "_lastTouch", Time.unscaledTime);
-        actions.Clear(); map.CollectActions(actions); var reset = actions.Find(a => a.Label == "RESET"); Assert.NotNull(reset.Invoke);
-        Time.unscaledTime += 3.3f; actions.Clear(); map.CollectActions(actions);
-        var faded = actions.Find(a => a.Label == "RESET"); Assert.Same(reset.Invoke, faded.Invoke); Assert.InRange(faded.Alpha, .49f, .51f);
-        // #45: RESET eases back over ResetSeconds, as on Hollow Knight, rather than snapping.
-        reset.Invoke(); Assert.True(view.ViewMoved);
-        var animate = typeof(DsMapView).GetMethod("Animate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        for (int i = 0; i < 30; i++) animate.Invoke(view, new object[] { .016f });
-        Assert.False(view.ViewMoved);
     }
 }

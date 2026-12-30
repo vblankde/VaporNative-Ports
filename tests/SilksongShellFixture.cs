@@ -62,6 +62,8 @@ public static class DsConfig
 public static class PortSettings
 {
     public static bool Enabled=true;
+    public static string Health;
+    public static string GetString(string key,string fallback=null)=>key=="dualscreen_hud"?Health??fallback:fallback;
     public static event Action Changed;
     public static bool GetBool(string key,bool fallback)=>key=="dualscreen_enabled"?Enabled:fallback;
 }
@@ -94,17 +96,7 @@ public static partial class DsTheme
 {
     public static FontAsset Display=new();public static bool HasFont=false;
     public static void ForgetFont(){}
-    public static readonly Sprite White=new(){name="white"},Disc=new(){name="disc"},Rounded=new(){name="rounded"},EdgeFade=new(){name="edge-fade"};
-}
-public static class DsRuleArt{public static readonly Sprite Horizontal=new(),Vertical=new();}
-public static class DsSliderArt{public static readonly Sprite Track=new(),Thumb=new();}
-public static class DsTrashArt{public static readonly Sprite Sprite=new();}
-public static class DsGameArt
-{
-    static readonly DsCursorArt Cursor=new();
-    public static DsCursorArt SelectionCursor()=>Cursor;
-    public static Sprite TabIcon(InventoryPaneList.PaneTypes pane)=>null;
-    public static Sprite MarkerIcon(int index)=>null;
+    public static readonly Sprite EdgeFade=new(){name="edge-fade"};
 }
 public static partial class DsWidgets
 {
@@ -113,73 +105,32 @@ public static partial class DsWidgets
     {
         var label=Rect(parent,name).gameObject.AddComponent<TmpText>();label.text=text;label.fontSize=size;label.color=color;return label;
     }
-    public static void FitCentred(Image image,Sprite sprite,float w,float h){image.sprite=sprite;image.rectTransform.sizeDelta=new(w,h);}
 }
-public class DsCursor
+// The game's own menu is the boundary: what the owner may ask of its copy, and nothing it draws.
+public sealed class FakeCopy : IDsMenuCopy
 {
-    public const float MoveSeconds=.2f;public float CornerInsetFraction,CornerInset;public int Ticks;
-    public void Build(RectTransform host,int glowIndex=0){}
-    public void Tick(float dt){Ticks++;}public void Hide(){}public void MoveTo(Rect r,Color? glow,string key){}
+    public int Index{get;private set;}=-1;
+    public bool Ready{get;set;}=true;public bool Stale{get;set;}public bool NativeOpen{get;set;}
+    public readonly List<int> Opened=new();public int Ticks,Releases,Destroys;
+    public int TabAt(Vector2 world)=>world.y>7f?(int)((world.x-DsGameMenu.Place.x+10f)/4f):-1;
+    public void Open(int index){Index=index;Opened.Add(index);}
+    public void Tick(){Ticks++;}public void Release(){Releases++;}public void Destroy(){Destroys++;}
 }
-public class DsHornetPanel
+public sealed class DsMenu : DsGameMenu
 {
-    public Action<string,string,Rect> OnSelect;
-    public void Build(RectTransform host,float x,float y,float w,float h)
-    {
-        // Hornet native-art construction is modeled; parent geometry is supplied
-        // solely by the unchanged real Inventory.Build call, not copied policy.
-        DsWidgets.Place(DsWidgets.Rect(host,"hornet-art-boundary"),x,y,w,h);
-    }
-    public void Refresh(){}public bool OnTap(Vector2 p)=>false;
-}
-// The lure art is read off the game's own prefab, so only what the page asks of the row is modeled.
-public class DsCycleRow
-{
-    public int Hides;public ToolItem Shown;
-    public void Build(RectTransform host){}public void Hide(){Hides++;Shown=null;}
-    public void Tick(float dt,ToolItem tool,float centreX,float textBottom,float maxWidth){Shown=tool;}
-}
-public class DsToolTween{public int Cancels;public void Build(RectTransform host){}public void Cancel(){Cancels++;}public void Tick(float dt){}}
-public partial class DsIconGrid
-{
-    public int Ticks,Gestures;public string SelectedKey=>_selectedKey;
-    float _descTop,_descW;public float DetailTextBottom=>_descTop;
-    public void SetItems(IEnumerable<DsItem> items){}
-    public void SetSections(List<DsSection> items){}
-    public void Tick(){Ticks++;}public void OnGesture(DsGesture gesture){Gestures++;}
-    public void ShowDetail(string name,string desc){}
-    public void SetExternalTarget(Rect rect,Color color,string key){}
-}
-public partial class DsInventoryScreen
-{
-    protected override void Collect(List<DsItem> into){}
-    public void CollectActions(List<DsAction> into){}
-}
-public partial class DsLoadoutScreen
-{
-    public int NativeRefreshes;
-    public bool CrestLocked;public ToolItem Selected=new();public DsCycleRow Lures=>_cycleRow;
-    bool AtBench()=>true;bool CrestChangeBlocked()=>CrestLocked;
-    int LockedPick()=>-1;ToolItem SelectedTool()=>Selected;
-    void Refresh(bool force){NativeRefreshes++;}
-    void TickCrestPicker(float dt){}
-    void BuildCrestPicker()
-    {
-        // Native crest art/data is modeled; real ShowCrestPicker owns visibility.
-        if(_picker==null)_picker=DsWidgets.Rect(_host,"crest-picker-native-art-boundary");
-    }
-    public void OnGesture(DsGesture gesture){_grid.OnGesture(gesture);}
-    public void CollectActions(List<DsAction> into){}
-}
-public partial class DsTasksScreen
-{
-    public int NativeRefreshes;
-    void Refresh(bool force){NativeRefreshes++;}void Paint(){}void PaintDetail(){}
-}
-public partial class DsJournalScreen
-{
-    public int NativeRefreshes;
-    void Refresh(bool force){NativeRefreshes++;}void PaintDetail(){}void Paint(){}
+    public static Func<FakeCopy> Create;
+    public static int Tries;
+    public FakeCopy Copy;public int Cancels,Suspends,Drops,Ticks;
+    public readonly List<DsGestureType> Gestures=new();public Vector2 LastLayout,LastWorld;
+    public readonly List<(int Before,int Index)> Moves=new();
+    public DsMenu(RectTransform root):base(root,new[]{"inventory","loadout","tasks","journal","map"},1<<5|1<<6,-45f,new(520f,192f),0.8f){}
+    protected override IDsMenuCopy CreateCopy(){Tries++;Copy=Create==null?new FakeCopy():Create();return Copy;}
+    protected override void Opened(int before,int index){Moves.Add((before,index));}
+    protected override void TickPage(int index,float dt){Ticks++;}
+    protected override void PageGesture(int index,DsGesture g,Vector2 layout,Vector2 world){Gestures.Add(g.Type);LastLayout=layout;LastWorld=world;}
+    protected override void CancelPage(){Cancels++;}
+    protected override void SuspendPage(){Suspends++;}
+    protected override void DropPages(){Drops++;}
 }
 public partial class DsMapView
 {
@@ -213,20 +164,12 @@ public partial class DsMapView
 public class GameMap:Component{}
 public class MapNextAreaDisplay:Component{}
 public class CameraRenderToMesh:Component{}
-public static class DsMarkers
-{
-    public const int TypeCount=2;
-    public static bool Unlocked(int i)=>true;public static int Remaining(int i)=>5;
-    public static bool Place(int i,Vector2 p)=>true;public static bool RemoveAt(int t,int i)=>true;
-    public static List<Vector2> Placed(int t)=>null;
-}
 public class HUDCamera:Component{public GameObject GameplayChild;}
 public class GameCameras
 {
     public static GameCameras instance=new();public Camera hudCamera,mainCamera;public bool IsHudVisible=true;
 }
 public static class HudGlobalHide{public static bool IsHidden=false;}
-public class InventoryPaneList{public enum PaneTypes{Inv,Tools,Quests,Journal,Map}}
 public class ToolItem{}
 public class SilkSpool:Component{}
 public class BindOrbHudFrame:Component{}
@@ -251,7 +194,6 @@ public class JitterSelf:Component
     Transform overrideTransform;
     public void SetOrigin(Vector3 value){isActive=true;initialPosition=value;overrideTransform=transform;}
 }
-public class FullQuestBase{public enum ListCounterTypes{None,Dots,Bar}}
 public class GameManager
 {
     public delegate void GameStateEvent(GlobalEnums.GameState state);public delegate void PausedEvent(bool paused);public delegate void EnterSceneEvent();
@@ -291,7 +233,7 @@ public partial class DsHudView : IDsHeaderHud
     Matrix4x4 _worldToFrame;
     Bounds _bounds;
     int _activeTools,_activeToolCanvases;
-    float _zoom=1,_maskPixelPitch,_rowSplitPx,_healthEndPx,_toolSplitPx,_maskCentrePx,_toolOffsetPx;
+    float _zoom=1,_scale=1,_maskPixelPitch,_rowSplitPx,_healthEndPx,_toolSplitPx,_maskCentrePx,_toolOffsetPx;
     static readonly FieldInfo JitterActive=typeof(JitterSelf).GetField("isActive",BindingFlags.Instance|BindingFlags.NonPublic);
     static readonly FieldInfo JitterOrigin=typeof(JitterSelf).GetField("initialPosition",BindingFlags.Instance|BindingFlags.NonPublic);
     static readonly FieldInfo JitterTransform=typeof(JitterSelf).GetField("overrideTransform",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -300,13 +242,12 @@ public partial class DsHudView : IDsHeaderHud
     GameCameras _gameCameras;Transform _hudRoot;Coroutine _canvasCleanup;
     int _capturedFrame=-1,_savedMask,_canvasFrame=-1,_hiddenFrame=-1;
     bool _wanted,_stopped,_failed,_presented,_submitted;
-    static bool ShowTop=>false;
+    const float ToolGapPitches=28f/55f,HealthMargin=.35f,ToolMargin=.85f;
+    static bool ShowTop=>DsGameMenu.HealthPlace.OnTop();
     float _waitingSince;string _waitingReason;
     public readonly List<GameObject> NativeTargets=new();
     public int Binds,Captures,CanvasRestores;
-    public Rect TitleRegion=new(0,150,900,80);
-    public Rect TitleSpace=>TitleRegion;
-    public void Build(RectTransform host,float width,float height)
+    public void Build(RectTransform host,float width,float height,float scale)
     {
         // HUD camera/art construction boundary; actual admission, visibility,
         // scopes, before/after render, stop/disable and late-update execute intact.

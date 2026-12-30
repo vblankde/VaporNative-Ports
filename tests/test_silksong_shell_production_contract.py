@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'silksong/src/dualscreen'
+SOURCE = ROOT / 'games/hollow-knight-silksong/src/dualscreen'
 FRAME = ROOT / 'shared/src/DsFrame'
 
 
@@ -26,8 +26,8 @@ _spec.loader.exec_module(extractor)
 
 
 class SilksongProductionShellContracts(unittest.TestCase):
-    def test_fixture_compiles_complete_authoritative_entry_shell_and_pane_builds(self):
-        entrypoints = json.loads((ROOT/'silksong/entrypoints.json').read_text(encoding='utf-8'))['entryPoints']
+    def test_fixture_compiles_the_complete_owner_and_menu(self):
+        entrypoints = json.loads((ROOT/'games/hollow-knight-silksong/entrypoints.json').read_text(encoding='utf-8'))['entryPoints']
         self.assertEqual(1, sum(value.get('className') == 'DualScreenV2' and
                                 value.get('methodName') == 'Bootstrap' and
                                 value.get('loadTypes') == 0 for value in entrypoints))
@@ -39,25 +39,13 @@ class SilksongProductionShellContracts(unittest.TestCase):
             for file, name in (
                 ('DualScreenV2.cs', 'DualScreenV2'),
                 ('DualScreenV2.cs', 'DsHudReleasePump'),
-                ('DsShell.cs', 'DsShell'),
-                ('DsScreens.cs', 'DsGridScreen'), ('DsMapScreen.cs', 'DsMapScreen'),
-                ('DsLayout.cs', 'DsLayout'), ('DsLayout.cs', 'DsShellInput'),
-                ('DsInput.cs', 'DsInput'), ('DsActions.cs', 'DsActionBar'),
+                ('DsGameMenu.cs', 'DsGameMenu'),
+                ('DsLayout.cs', 'DsLayout'), ('DsInput.cs', 'DsInput'),
             ):
                 source = src(file).read_text(encoding='utf-8')
                 body = extractor.class_text(source, name)
                 self.assertEqual(hashlib.sha256(body[body.index('{'):].encode()).hexdigest(), identities[name]['body_utf8_lf_sha256'])
                 self.assertTrue(identities[name]['body_identical'])
-            for file, name in (
-                ('DsScreens.cs', 'DsInventoryScreen'), ('DsLoadoutScreen.cs', 'DsLoadoutScreen'),
-                ('DsTasksScreen.cs', 'DsTasksScreen'), ('DsJournalScreen.cs', 'DsJournalScreen'),
-                ('DsIconGrid.cs', 'DsIconGrid'),
-            ):
-                cls = extractor.class_text(src(file).read_text(encoding='utf-8'), name)
-                build = extractor.member(cls, 'Build')
-                self.assertIn(build, output.read_text(encoding='utf-8'))
-                self.assertTrue(identities[name+'.Build']['body_identical'])
-                self.assertTrue(identities[name+'.production-prefix']['declaration_identical'])
             self.assertIn('namespace SsShellContracts;', output.read_text(encoding='utf-8'))
             self.assertNotIn('HkPauseContracts', output.read_text(encoding='utf-8'))
             self.assertIn('DsHudManagerCallbacks (compiled directly)', identities)
@@ -66,14 +54,6 @@ class SilksongProductionShellContracts(unittest.TestCase):
             self.assertIn('DsHudView.Suspend', identities)
             self.assertIn('DsHudView.BeforeCamera', identities)
             self.assertIn('DsHudView.RestoreAllScopes', identities)
-            shell = extractor.class_text(src('DsShell.cs').read_text(encoding='utf-8'), 'DsShell')
-            generated = extractor.class_text(output.read_text(encoding='utf-8'), 'DsShell')
-            for name in ('SetPaused', 'EndSlide', 'SettleSlide', 'SuspendPresentation'):
-                value = extractor.member(shell, name)
-                self.assertEqual(value, extractor.member(generated, name))
-                self.assertTrue(identities['DsShell.'+name]['body_identical'])
-                self.assertEqual(hashlib.sha256(value[value.index('{'):].encode()).hexdigest(),
-                                 identities['DsShell.'+name]['body_utf8_lf_sha256'])
 
 
 if __name__ == '__main__':

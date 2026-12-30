@@ -8,8 +8,8 @@ Steam games ported to Android for the AYN Thor, played through the Vapor Native 
 
 | Game | Version | On the bottom screen |
 | :--- | :--- | :--- |
-| **Hollow Knight** | [1.0.0](hollow-knight/CHANGELOG.md) | Health and soul, map, inventory, charms, journal |
-| **Hollow Knight: Silksong** | [1.0.0](silksong/CHANGELOG.md) | Health and silk, map, inventory, crest and tools, tasks, journal |
+| **Hollow Knight** | [1.1.0](games/hollow-knight/CHANGELOG.md) | Health and soul, map, inventory, charms, journal |
+| **Hollow Knight: Silksong** | [1.1.0](games/hollow-knight-silksong/CHANGELOG.md) | Health and silk, map, inventory, crest and tools, tasks, journal |
 
 Both have Steam achievements, cloud saves and full controller support.
 
