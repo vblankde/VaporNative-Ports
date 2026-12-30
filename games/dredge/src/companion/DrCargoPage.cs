@@ -98,6 +98,7 @@ public sealed class DrCargoPage : IDrPage
 
     void Draw(GameManager game, SerializableGrid hold)
     {
+        _grid.gameObject.SetActive(false);
         foreach (var holder in new[] { _cells, _items, _under }) DrParts.Empty(holder);
         _shown.Clear();
         _under.gameObject.SetActive(hold.GridConfiguration.HasUnderlay);
@@ -117,6 +118,7 @@ public sealed class DrCargoPage : IDrPage
         if (hold.GridConfiguration.HasUnderlay)
             foreach (var item in hold.spatialUnderlayItems) DrawItem(hold, item, _under, corner, cell);
         DrParts.Quiet(_grid);
+        _grid.gameObject.SetActive(true);
     }
 
     static void Paint(GridCell cell, GridCellData data, GameManager game)
