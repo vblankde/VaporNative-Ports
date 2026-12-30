@@ -27,6 +27,16 @@ def pack(root, port, target):
             archive.writestr(entry, path.read_bytes())
 
 
+def check_settings(port):
+    path = port / "settings.json"
+    settings = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+    if len({setting["id"] for setting in settings}) != len(settings):
+        raise SystemExit(f"{path} has two settings with the same id.")
+    for setting in settings:
+        if setting["default"] not in [choice["value"] for choice in setting["choices"]]:
+            raise SystemExit(f"{path}: the default of {setting['id']} is not one of its choices.")
+
+
 def changes(port):
     sections = re.split(r"^## (.+)$", (port / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
     return [(version.strip(), text.strip()) for version, text in zip(sections[::2], sections[1::2])]
@@ -38,6 +48,7 @@ def pack_all(root, output, tag):
     ports = []
     for description in sorted(root.glob("games/*/port.json"), key=lambda path: path.parent.name):
         port = description.parent
+        check_settings(port)
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
         target = output / f"{name}-{version}.vapor"

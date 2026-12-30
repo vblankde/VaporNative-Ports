@@ -1,0 +1,13 @@
+[
+  {
+    "id": "health",
+    "name": "Health",
+    "companion": true,
+    "default": "top",
+    "choices": [
+      {"value": "top", "name": "Top"},
+      {"value": "bottom", "name": "Bottom"},
+      {"value": "both", "name": "Both"}
+    ]
+  }
+]

@@ -63,7 +63,7 @@ public static class PortSettings
 {
     public static bool Enabled=true;
     public static string Health;
-    public static string GetString(string key,string fallback=null)=>key=="dualscreen_hud"?Health??fallback:fallback;
+    public static string GetString(string key,string fallback=null)=>key=="port.health"?Health??fallback:fallback;
     public static event Action Changed;
     public static bool GetBool(string key,bool fallback)=>key=="dualscreen_enabled"?Enabled:fallback;
 }
