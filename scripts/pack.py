@@ -41,6 +41,8 @@ def check_version(description):
     port = json.loads(description.read_text(encoding="utf-8"))
     if not port.get("currentGameVersion") or not re.fullmatch(r"[0-9]+", port.get("steamManifest", "")):
         raise SystemExit(f"{description} needs the game's exact version: currentGameVersion and steamManifest.")
+    if port.get("unity", {}).get("unityVersion") != port.get("unityVersion"):
+        raise SystemExit(f"{description} needs the engine it is built with: unity, for the same version as unityVersion.")
 
 
 def changes(port):
