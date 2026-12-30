@@ -78,7 +78,11 @@ public sealed class DsMenuMap
         _shown = View.Undecided;
     }
 
-    public void Suspend() { _view.SetVisible(false); }
+    public void Suspend()
+    {
+        _view.SetVisible(false);
+        _area.SetActive(false);
+    }
 
     public void Tick()
     {
@@ -101,6 +105,7 @@ public sealed class DsMenuMap
                 _here = zone;
                 if (_view.Focus == null && !_view.ViewMoved) _view.ResetAnimated();
             }
+            _area.SetActive(true);
             _view.SetVisible(_view.Drive());
         }
         Buttons();

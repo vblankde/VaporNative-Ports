@@ -163,7 +163,12 @@ namespace HollowKnightPatches.Lower
             _shown = View.Undecided;
         }
 
-        public void Suspend() { _view.Suspend(); }
+        public void Suspend()
+        {
+            _view.Suspend();
+            _area.SetActive(false);
+        }
+
         public void Cancel() { _view.StopMotion(); }
 
         public void Tick(float dt)
@@ -186,6 +191,7 @@ namespace HollowKnightPatches.Lower
                     _here = here;
                     if (_view.Focus == null && !HkMapView.HasMapForCurrentZone()) { Show(View.Full); return; }
                 }
+                _area.SetActive(true);
                 _raw.enabled = _view.Tick(dt);
                 _raw.texture = _view.Texture;
             }

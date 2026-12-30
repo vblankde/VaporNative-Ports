@@ -476,8 +476,6 @@ public static class DsPresentation
     public static int PanelW => 1240;
     public static int PanelH => 1080;
     public static Vector2 LayoutSize { get; set; } = new Vector2(1240, 1080);
-    public static Vector2 FromSurface(Vector2 point) =>
-        DsTouch.MapToCanvas(point, new Vector2(1240, 1080), 1080);
 }
 
 // The shared frame's host seam, reduced to the geometry the layout reads.
