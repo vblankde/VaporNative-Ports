@@ -38,6 +38,7 @@
   ],
   "contentLayout": "CLASSIC_PLAYER",
   "contentFolder": "StreamingAssets/SoftRef",
+  "largestVideo": 1920,
   "patchAssembly": "ValheimPatches.dll",
   "replacesSaveIo": false,
   "installSeconds": {
