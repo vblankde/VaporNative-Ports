@@ -1,10 +1,14 @@
 ## 1.0.0
 
-Hollow Knight: Silksong on the AYN Thor. The game plays on the top screen, and its own menu stays open on the bottom one.
+Hollow Knight: Silksong for Android devices. Tested using the AYN Thor. Works with the current Steam version (1.1.33502). Second screen companion with the map, crest, tools, tasks, inventory and journal on the second screen, so they can be checked without leaving the game.
 
-- Inventory, crest and tools, tasks, journal and map on the bottom screen, controlled by touch
-- Crests and tools are changed at a bench, as in the game
-- Drag and zoom the map, switch between the area and the whole of Pharloom, and place markers
-- Health and silk on the top screen, the bottom screen or both
-- Steam achievements and cloud saves
-- Full controller support
+* **Map:** Shows the current area, and zooms out to all of Pharloom. The map can be dragged around, and markers can be placed on it.
+* **Crest:** Shows the current crest and the tools in it. Both can be changed by touch at a bench.
+* **Tasks:** Lists the current tasks, and appears once there is one.
+* **Inventory:** Shows everything being carried. Tapping an item shows what it does.
+* **Journal:** Lists the enemies in the Hunter's Journal, and appears once it has been unlocked.
+* **Settings:** Health and silk can be shown on the top screen, the bottom screen or both.
+
+Steam achievements, cloud saves and controllers all work. The game must be owned on Steam, and is installed from the Vapor Native launcher. No game files are included.
+
+Based on [Dual Souls](https://github.com/Darkaxt/HollowKnightAndroid) by Darkaxt and [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) by jakobkhansen.
