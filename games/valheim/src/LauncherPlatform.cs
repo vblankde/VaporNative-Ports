@@ -21,13 +21,19 @@ public sealed class LauncherPlatform : IDistributionPlatform
 
     public void InitializeAsync(PlatformConfiguration platformConfiguration, AsyncOperationCompletedHandler completedHandler)
     {
-        LocalUser = new LauncherUser(new PlatformUserID(Platform, PortSettings.GetString("account", Nobody)));
+        LocalUser = new LauncherUser(new PlatformUserID(Platform, SteamNumber()));
         SaveDataProvider = new CloudFolder(Path.Combine(Application.persistentDataPath, "valheim"));
         if (SteamAchievements.Load()) AchievementManager = new SteamOnline();
         completedHandler(true);
     }
 
     public void Dispose() { }
+
+    static string SteamNumber()
+    {
+        var account = PortSettings.GetString("account", "");
+        return account.Length > 0 ? account : Nobody;
+    }
 
     sealed class LauncherUser : ILocalUser
     {
