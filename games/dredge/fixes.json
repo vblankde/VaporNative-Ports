@@ -1,0 +1,5 @@
+[
+  {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.Application.get_persistentDataPath", "with": "SaveFiles.Folder"},
+  {"assembly": "Assembly-CSharp.dll", "replace": "System.IO.File.Delete", "with": "SaveFiles.SetAside"},
+  {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.SystemInfo.get_deviceModel", "with": "Handheld.Model"}
+]

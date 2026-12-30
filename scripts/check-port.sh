@@ -10,6 +10,16 @@ compgen -G "$game/*.dll" > /dev/null || { echo "$usage" >&2; exit 2; }
 engine="$unity/Managed"
 [[ -f "$engine/UnityEngine.CoreModule.dll" ]] || { echo "No Unity player module. Run 'make player'." >&2; exit 1; }
 
+versions="$(python3 - "$port/port.json" <<'PYTHON'
+import json
+import sys
+
+major, minor = map(int, json.load(open(sys.argv[1]))["unityVersion"].split(".")[:2])
+for year, stream in [(year, stream) for year in range(2017, 2024) for stream in range(1, 4)] + [(6000, 0)]:
+    if (year, stream) <= (major, minor):
+        print(f"UNITY_{year}_{stream}_OR_NEWER", end=";")
+PYTHON
+)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 python3 - "$root" "$port" "$work/port" <<'PYTHON'
@@ -33,7 +43,7 @@ compile() {
         echo '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
         echo '<TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion>'
         echo '<AllowUnsafeBlocks>true</AllowUnsafeBlocks><EnableDefaultCompileItems>false</EnableDefaultCompileItems>'
-        echo '<DefineConstants>UNITY_ANDROID;ENABLE_INPUT_SYSTEM</DefineConstants><TreatWarningsAsErrors>false</TreatWarningsAsErrors>'
+        echo '<DefineConstants>UNITY_ANDROID;ENABLE_INPUT_SYSTEM;'"$versions"'</DefineConstants><TreatWarningsAsErrors>false</TreatWarningsAsErrors>'
         echo "<BaseIntermediateOutputPath>$work/obj-$folder/</BaseIntermediateOutputPath>"
         echo '</PropertyGroup><ItemGroup>'
         echo "<Compile Include=\"$work/port/$folder/**/*.cs\"/>"
