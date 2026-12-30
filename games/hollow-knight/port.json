@@ -1,11 +1,12 @@
 {
   "id": "hollow-knight",
-  "launcher": 2,
+  "launcher": 3,
   "runtimeStorageKey": "hk",
   "displayName": "Hollow Knight",
   "artFocus": 0.74,
   "steamAppId": 367520,
   "steamDepotId": 367523,
+  "steamManifest": "708613018541602983",
   "downloadBytes": 5200000000,
   "saves": {
     "folder": "",

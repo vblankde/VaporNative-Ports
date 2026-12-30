@@ -37,6 +37,12 @@ def check_settings(port):
             raise SystemExit(f"{path}: the default of {setting['id']} is not one of its choices.")
 
 
+def check_version(description):
+    port = json.loads(description.read_text(encoding="utf-8"))
+    if not port.get("currentGameVersion") or not re.fullmatch(r"[0-9]+", port.get("steamManifest", "")):
+        raise SystemExit(f"{description} needs the game's exact version: currentGameVersion and steamManifest.")
+
+
 def changes(port):
     sections = re.split(r"^## (.+)$", (port / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
     return [(version.strip(), text.strip()) for version, text in zip(sections[::2], sections[1::2])]
@@ -49,6 +55,7 @@ def pack_all(root, output, tag):
     for description in sorted(root.glob("games/*/port.json"), key=lambda path: path.parent.name):
         port = description.parent
         check_settings(port)
+        check_version(description)
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
         target = output / f"{name}-{version}.vapor"

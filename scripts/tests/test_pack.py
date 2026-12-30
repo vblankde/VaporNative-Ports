@@ -18,11 +18,14 @@ class PackTest(unittest.TestCase):
         self.addCleanup(self.work.cleanup)
         self.root = Path(self.work.name) / "repo"
         self.write("LICENSE", "licence")
-        self.write("games/new-game/port.json", '{"id": "new", "displayName": "New Game", "launcher": 1}')
+        self.write("games/new-game/port.json", self.port())
         self.write("games/new-game/CHANGELOG.md", "## 1.0.0\n\n- First\n")
         self.write("games/new-game/src/Game.cs", "game")
         self.write("games/new-game/tests/Test.cs", "test")
         self.write("shared/src/Port/Shared.cs", "shared")
+
+    def port(self, version='"currentGameVersion": "1.0", "steamManifest": "17"'):
+        return '{"id": "new", "displayName": "New Game", "launcher": 1, %s}' % version
 
     def write(self, name, text):
         path = self.root / name
@@ -45,6 +48,11 @@ class PackTest(unittest.TestCase):
             self.assertIn("settings.json", archive.namelist())
         for wrong in (setting % "bottom", f"{setting % 'top'}, {setting % 'top'}"):
             self.write("games/new-game/settings.json", f"[{wrong}]")
+            self.assertRaises(SystemExit, self.packed)
+
+    def test_a_port_without_an_exact_game_version_is_refused(self):
+        for version in ('"currentGameVersion": "1.0"', '"steamManifest": "17"', '"currentGameVersion": "1.0", "steamManifest": "newest"'):
+            self.write("games/new-game/port.json", self.port(version))
             self.assertRaises(SystemExit, self.packed)
 
     def test_the_list_names_the_exact_file(self):
