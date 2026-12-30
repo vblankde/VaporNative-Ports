@@ -134,12 +134,11 @@ public abstract class DsGameMenu
     {
         _camera.enabled = Drawing;
         if (_copy != null && !Drawing) SuspendPage();
-        if (_hud != null) _hud.SetVisible(Playing && !_transitioning);
+        if (_hud != null) _hud.SetVisible(Playing);
     }
 
     public void RestoreNative()
     {
-        if (_hud != null) _hud.SetVisible(false);
         CancelTouch();
         if (_copy != null) _copy.Release();
     }
@@ -166,7 +165,7 @@ public abstract class DsGameMenu
     public void Tick(float dt)
     {
         if (_disposed) return;
-        if (_hud != null) _hud.SetVisible(Playing && !_transitioning);
+        if (_hud != null) _hud.SetVisible(Playing);
         if (_copy != null && _copy.Stale)
         {
             Drop();

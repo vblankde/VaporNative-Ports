@@ -231,7 +231,7 @@ public class InventoryTouchInput : MonoBehaviour
 
     InventoryPaneListItem HitTestTab(Vector2 screen)
     {
-        var tabs = Object.FindObjectsOfType<InventoryPaneListItem>();
+        var tabs = Menu.GetComponentsInChildren<InventoryPaneListItem>();
         return tabs.Length == 0 ? null : HitTestSprite(screen, tabs, GetTabIcon);
     }
 
@@ -240,8 +240,8 @@ public class InventoryTouchInput : MonoBehaviour
         var up = HitTestTab(screen);
         if (up == null || up != _downTab) return;
         var pane = GetTabPane(up);
-        var paneList = Object.FindObjectOfType<InventoryPaneList>();
-        if (pane == null || paneList == null) return;
+        var paneList = Menu;
+        if (pane == null) return;
         int idx = paneList.GetPaneIndex(pane);
         if (idx < 0) return;
         var fsm = PlayMakerFSM.FindFsmOnGameObject(paneList.gameObject, "Inventory Control");
@@ -314,11 +314,14 @@ public class InventoryTouchInput : MonoBehaviour
         return null;
     }
 
+    // The game's own menu. The bottom screen shows a second copy of it.
+    static InventoryPaneList Menu => DsPrivate.Static<InventoryPaneList>(typeof(InventoryPaneList), "_instance");
+
     // The manager whose pane is currently active (manager + InventoryPaneBase
     // live on the same GameObject).
     static InventoryItemManager FindActiveManager()
     {
-        var all = Object.FindObjectsOfType<InventoryItemManager>();
+        var all = Menu.GetComponentsInChildren<InventoryItemManager>();
         InventoryItemManager fallback = null;
         foreach (var m in all)
         {
@@ -330,19 +333,13 @@ public class InventoryTouchInput : MonoBehaviour
         return fallback;
     }
 
-    static GameMap FindActiveGameMap()
-    {
-        var maps = Object.FindObjectsOfType<GameMap>();
-        foreach (var m in maps)
-            if (m.isActiveAndEnabled) return m;
-        return maps.Length > 0 ? maps[0] : null;
-    }
+    static GameMap FindActiveGameMap() => GameManager.instance.gameMap;
 
     // Candidate cameras for screen->world, most-likely first. The inventory
     // UICanvas worldCamera toggles between hudCamera and mainCamera
     // (GameCameras.MoveMenuToHUDCamera / MoveMenuToMainCamera), and items are
     // world objects, so we don't assume which one — we try them in order plus
-    // any other enabled camera as a fallback.
+    // any other enabled camera of the main screen as a fallback.
     static List<Camera> Candidates()
     {
         var list = new List<Camera>(4);
@@ -354,7 +351,7 @@ public class InventoryTouchInput : MonoBehaviour
                 list.Add(gc.mainCamera);
         }
         foreach (var c in Camera.allCameras)
-            if (c != null && c.isActiveAndEnabled && !list.Contains(c)) list.Add(c);
+            if (c.targetDisplay == 0 && c.targetTexture == null && !list.Contains(c)) list.Add(c);
         return list;
     }
 

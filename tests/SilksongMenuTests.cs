@@ -130,6 +130,18 @@ public partial class SilksongMenuTests
         Assert.Equal("loadout",live.Menu.ActiveId);Assert.Equal(1,DsMenu.Tries);
     }
 
+    [Theory][InlineData("bottom")][InlineData("both")]
+    public void Health_stays_below_through_a_room_change(string health)
+    {
+        using var live=new Live(health);var hud=live.Hud;var below=new List<bool>();
+        void Look()=>below.Add(Field<bool>(hud,"_wanted"));
+        live.Manager.IsInSceneTransition=true;live.Manager.Unload();Look();live.Update();Look();
+        live.Manager.Boundary();Look();live.Update();Look();
+        live.Manager.Enter();Look();live.Update();Look();
+        live.Manager.Finish();Look();live.Update();Look();
+        Assert.DoesNotContain(false,below);Assert.Same(hud,live.Hud);Assert.Empty(Debug.Errors);
+    }
+
     [Fact]
     public void A_copy_of_another_save_is_replaced_on_the_page_that_was_open()
     {
