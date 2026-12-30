@@ -21,6 +21,8 @@ public static class Pads
         return known;
     }
 
+    public static string Platform(bool uppercase) => uppercase ? "ANDROID" : "Android";
+
     static bool HasTriggers(string name)
     {
         using (var devices = new AndroidJavaClass("android.view.InputDevice"))
