@@ -10,8 +10,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="..\..\..\shared\src\DsFrame\DsInput.cs" Link="DsInput.cs" />
-    <Compile Include="..\src\dualscreen\DsTouch.cs" Link="DsTouch.cs" />
-    <Compile Include="..\..\..\shared\src\DsFrame\DsTouchPoint.cs" Link="DsTouchPoint.cs" />
+    <Compile Include="..\..\..\shared\src\DsFrame\DsTouch.cs" Link="DsTouch.cs" />
     <Compile Include="..\..\..\shared\src\DsFrame\DsLayout.cs" Link="DsLayout.cs" />
     <Compile Include="..\src\dualscreen\DsHudRouting.cs" Link="DsHudRouting.cs" />
     <Compile Include="..\..\..\shared\src\DsFrame\DsHealthPlace.cs" Link="DsHealthPlace.cs" />

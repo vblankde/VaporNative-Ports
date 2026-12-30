@@ -7,8 +7,16 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public static partial class DsTouch
+public static class DsTouch
 {
+    public struct Point
+    {
+        public int FingerId;
+        public TouchPhase Phase;
+        public Vector2 Position;
+        public double Time;
+    }
+
     const int Header = 4, Stride = 5;
     static AndroidJavaObject _activity;
     static double[] _batch = Array.Empty<double>();
@@ -95,8 +103,8 @@ public static partial class DsTouch
             {
                 FingerId = (int)_batch[i],
                 Phase = (TouchPhase)(int)_batch[i + 1],
-                Position = DsPresentation.FromSurface(
-                    new Vector2((float)_batch[i + 2], (float)_batch[i + 3])),
+                Position = MapToCanvas(new Vector2((float)_batch[i + 2], (float)_batch[i + 3]),
+                    DsFrame.LayoutSize, DsFrame.InputHeight),
                 Time = _batch[i + 4] / 1000.0,
             });
         }

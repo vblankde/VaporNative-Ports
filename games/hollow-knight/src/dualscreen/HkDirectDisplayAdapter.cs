@@ -24,8 +24,6 @@ namespace HollowKnightPatches
 
         static HkDirectDisplayAdapter _instance;
 
-        readonly List<DirectDisplayPixelContact> _pixelContacts =
-            new List<DirectDisplayPixelContact>(4);
         readonly List<Camera> _extraCameras = new List<Camera>(2);
 
         DirectDisplayPresentation _presentation;
@@ -51,15 +49,6 @@ namespace HollowKnightPatches
         /// <summary>The content canvas root the lower-screen shell is built in.</summary>
         internal RectTransform ContentRoot =>
             _presentation != null && _presentation.Ready ? _presentation.Root : null;
-        /// <summary>This frame's lower-panel contacts in panel pixels (bottom-left).</summary>
-        internal IReadOnlyList<DirectDisplayPixelContact> PixelContacts => _pixelContacts;
-        /// <summary>The frame PixelContacts were collected on.</summary>
-        internal int TouchFrame => _touchFrame;
-        internal bool TouchCanceledThisFrame =>
-            _touchFrame == Time.frameCount && _touchCanceled;
-
-        int _touchFrame = -1;
-        bool _touchCanceled;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Bootstrap()
@@ -99,9 +88,6 @@ namespace HollowKnightPatches
 
         void Start()
         {
-            DirectDisplayTouch.ConfigureTargetDisplay(DisplayIndex);
-            DirectDisplayTouch.Enabled = false;
-
             _presentation = new DirectDisplayPresentation(
                 transform,
                 DisplayIndex,
@@ -109,7 +95,11 @@ namespace HollowKnightPatches
                 HudLayer,
                 FallbackWidth,
                 FallbackHeight,
-                ReadPositiveConfigInt);
+                ReadPositiveConfigInt,
+                DsTouch.Begin,
+                () => DsTouch.Ready,
+                () => DsTouch.SurfaceSize,
+                DsTouch.Stop);
             _host = new DirectDisplayHost(
                 requestActivation: RequestActivation,
                 setPresentationVisible: visible =>
@@ -170,12 +160,11 @@ namespace HollowKnightPatches
             if (_host == null || !_host.IsActive || _presentation == null ||
                 !_presentation.Ready)
                 return;
+            if (DsTouch.Ready) return;
 
-            DirectDisplayTouch.CollectTargetDisplay(_pixelContacts);
-            _touchCanceled = DirectDisplayTouch.TargetCanceledThisFrame;
-            _touchFrame = Time.frameCount;
-
-            DirectDisplayTouch.InstallFence(gameObject);
+            _host.SetPresentationReady(false);
+            _presentation.MarkUnavailable();
+            _host.SetDisplayPresent(Display.displays.Length > DisplayIndex);
         }
 
         void OnDisplaysUpdated()
@@ -315,15 +304,9 @@ namespace HollowKnightPatches
 
         void SetTouchFenceActive(bool active)
         {
-            DirectDisplayTouch.Enabled = active;
-            if (active) DirectDisplayTouch.InstallFence(gameObject);
-            else
-            {
-                _pixelContacts.Clear();
-                _touchCanceled = true;
-                _touchFrame = Time.frameCount;
-                DirectDisplayTouch.RemoveFence();
-            }
+            if (!active) DsTouch.Stop();
+            else if (!DsTouch.Begin())
+                throw new InvalidOperationException("The bottom screen's touches could not be captured");
         }
 
         public void SetTransportActive(bool active)
@@ -394,7 +377,7 @@ namespace HollowKnightPatches
             TryStep(() => Display.onDisplaysUpdated -= OnDisplaysUpdated, failures);
             if (_host != null) TryStep(() => _host.Dispose(), failures);
             _host = null;
-            TryStep(() => DirectDisplayTouch.RemoveFence(), failures);
+            TryStep(DsTouch.Stop, failures);
             TryStep(ReleasePresentation, failures);
             LogFailures("[Hollow Knight] shutdown failed", failures);
         }

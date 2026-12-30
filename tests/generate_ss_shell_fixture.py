@@ -82,14 +82,11 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
     whole('DsGameMenu.cs',('IDsMenuCopy','DsGameMenu'))
     whole('DsLayout.cs',('DsLayout',))
     whole('DsInput.cs',('DsGestureType','DsGesture','DsInput'))
-    # The frame/host seam and Silksong's host and JNI polling partial (absent
+    # The frame/host seam and Silksong's host (absent
     # from replay snapshots that predate the shared frame).
     if src('DsFrame.cs').exists():
         whole('DsFrame.cs',('IDsHeaderHud','IDsFrameHost','DsFrame'))
         whole('SilksongFrameHost.cs',('SilksongFrameHost',))
-        value=class_text(src('DsInputJni.cs').read_text(encoding='utf-8'),'DsInput')
-        parts.append(value.replace('class DsInput','partial class DsInput',1))
-        record('DsInputJni.cs','DsInput.JniPoll',value,parts[-1])
     whole('DsHudRouting.cs',('DsHudRouting','DsHudRenderScope','DsHudSuppressionScope','DsHudFrame'))
     theme=src('DsTheme.cs').read_text(encoding='utf-8')
     declarations=re.findall(r'^    public (?:const [^;]+|static readonly Color [^;]+);',theme,re.M)

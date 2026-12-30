@@ -22,11 +22,6 @@ public partial class HKDualScreen
     bool shellInGame;
     float shellNextInGameCheck;
     bool shellShown;
-    readonly HkShellTouchTracker shellTouch = new HkShellTouchTracker();
-    readonly List<HkShellTouchTracker.Contact> shellContacts = new List<HkShellTouchTracker.Contact>(8);
-    readonly List<HkShellTouchTracker.Sample> shellSamples = new List<HkShellTouchTracker.Sample>(8);
-    readonly List<DsTouch.Point> shellPoints = new List<DsTouch.Point>(8);
-
     // Corner destination for the live HUD, in BOTTOM_W/BOTTOM_H pixels (top-left).
     Rect shellHudDestination;
     bool shellHudDestinationValid;
@@ -189,56 +184,24 @@ public partial class HKDualScreen
         return inGame;
     }
 
-    // Unity contacts arrive as an id set per frame; the recogniser wants phases.
     void FeedShellTouch()
     {
-        if (transport == null || shellInput == null) return;
-        if (transport.TouchCanceledThisFrame) { CancelShellTouch(); return; }
-        var contacts = transport.PixelContacts;
-        bool fresh = transport.TouchFrame == Time.frameCount;
-        Vector2 size = DsFrame.LayoutSize;
-        float w = transport.PanelWidth, h = transport.PanelHeight;
-        shellContacts.Clear();
-        if (fresh)
-            for (int i = 0; i < contacts.Count; i++)
-            {
-                var c = contacts[i].ToTopLeftNormalized(w, h);
-                shellContacts.Add(new HkShellTouchTracker.Contact(c.Id, c.X, c.Y));
-            }
-        shellSamples.Clear();
-        shellTouch.Update(shellContacts, fresh, size.x, size.y, DsFrame.InputHeight, shellSamples);
-        if (shellSamples.Count == 0) return;
-        double now = Time.realtimeSinceStartupAsDouble;
-        shellPoints.Clear();
-        for (int i = 0; i < shellSamples.Count; i++)
-        {
-            var sample = shellSamples[i];
-            shellPoints.Add(new DsTouch.Point
-            {
-                FingerId = sample.Id,
-                Phase = sample.Phase == HkShellTouchTracker.Phase.Began ? TouchPhase.Began
-                      : sample.Phase == HkShellTouchTracker.Phase.Moved ? TouchPhase.Moved : TouchPhase.Ended,
-                Position = new Vector2(sample.X, sample.Y),
-                Time = now,
-            });
-        }
-        shellInput.Poll(shellPoints, shellTouch.Generation);
+        shellInput.Poll();
+        SendShellTouch();
+    }
+
+    void SendShellTouch()
+    {
+        if (shell == null) return;
         var gestures = shellInput.Gestures;
         for (int i = 0; i < gestures.Count; i++) shell.OnGesture(gestures[i]);
     }
 
     void CancelShellTouch()
     {
-        if (shellInput != null)
-        {
-            shellInput.Cancel();
-            if (shell != null)
-            {
-                var gestures = shellInput.Gestures;
-                for (int i = 0; i < gestures.Count; i++) shell.OnGesture(gestures[i]);
-            }
-        }
-        shellTouch.Cancel();
+        if (shellInput == null) return;
+        shellInput.Cancel();
+        SendShellTouch();
     }
 
     // Silksong's DsHudView geometry: the HUD's own tight inset (hud_pad_px) inside its corner.
