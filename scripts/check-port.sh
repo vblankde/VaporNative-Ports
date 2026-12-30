@@ -6,27 +6,48 @@ usage="usage: check-port.sh path/to/the/port path/to/the/game/Managed"
 port="$(cd "${1:-}" && pwd)"
 [[ -f "$port/port.json" ]] || { echo "$usage" >&2; exit 2; }
 game="${2:-}"
-[[ -f "$game/Assembly-CSharp.dll" ]] || { echo "$usage" >&2; exit 2; }
+compgen -G "$game/*.dll" > /dev/null || { echo "$usage" >&2; exit 2; }
 engine="$unity/Managed"
 [[ -f "$engine/UnityEngine.CoreModule.dll" ]] || { echo "No Unity player module. Run 'make player'." >&2; exit 1; }
 
-shared="$root/shared"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-{
-    echo '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
-    echo '<TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion>'
-    echo '<AllowUnsafeBlocks>true</AllowUnsafeBlocks><EnableDefaultCompileItems>false</EnableDefaultCompileItems>'
-    echo '<DefineConstants>UNITY_ANDROID;ENABLE_INPUT_SYSTEM</DefineConstants><TreatWarningsAsErrors>false</TreatWarningsAsErrors>'
-    echo '</PropertyGroup><ItemGroup>'
-    echo "<Compile Include=\"$port/src/**/*.cs\"/><Compile Include=\"$shared/src/**/*.cs\"/>"
-    for dll in "$game"/*.dll "$engine/UnityEngine.AndroidJNIModule.dll"; do
-        name="$(basename "$dll" .dll)"
-        case "$name" in System*|mscorlib|netstandard|Mono.*|Microsoft.*) continue ;; esac
-        [[ -f "$engine/$name.dll" ]] && dll="$engine/$name.dll"
-        echo "<Reference Include=\"$name\"><HintPath>$dll</HintPath></Reference>"
-    done
-    echo '</ItemGroup></Project>'
-} > "$work/Port.csproj"
-dotnet build "$work/Port.csproj" --nologo -v quiet -clp:ErrorsOnly
+python3 - "$root" "$port" "$work/port" <<'PYTHON'
+import shutil
+import sys
+from pathlib import Path
+
+root, port, target = map(Path, sys.argv[1:])
+sys.path.insert(0, str(root / "scripts"))
+from pack import files
+
+for name, path in files(root, port).items():
+    copy = target / name
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, copy)
+PYTHON
+compile() {
+    local folder="$1" project="$work/$1.csproj"
+    shift
+    {
+        echo '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
+        echo '<TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion>'
+        echo '<AllowUnsafeBlocks>true</AllowUnsafeBlocks><EnableDefaultCompileItems>false</EnableDefaultCompileItems>'
+        echo '<DefineConstants>UNITY_ANDROID;ENABLE_INPUT_SYSTEM</DefineConstants><TreatWarningsAsErrors>false</TreatWarningsAsErrors>'
+        echo "<BaseIntermediateOutputPath>$work/obj-$folder/</BaseIntermediateOutputPath>"
+        echo '</PropertyGroup><ItemGroup>'
+        echo "<Compile Include=\"$work/port/$folder/**/*.cs\"/>"
+        for dll in "$@"; do
+            name="$(basename "$dll" .dll)"
+            case "$name" in System*|mscorlib|netstandard|Mono.*|Microsoft.*) continue ;; esac
+            [[ -f "$engine/$name.dll" ]] && dll="$engine/$name.dll"
+            echo "<Reference Include=\"$name\"><HintPath>$dll</HintPath></Reference>"
+        done
+        echo '</ItemGroup></Project>'
+    } > "$project"
+    dotnet build "$project" --nologo -v quiet -clp:ErrorsOnly -o "$work/out-$folder"
+}
+
+compile src "$game"/*.dll "$engine/UnityEngine.AndroidJNIModule.dll"
+[[ ! -d "$work/port/fixes" ]] || compile fixes "$engine"/UnityEngine*.dll
 echo "$(basename "$port") compiles"
