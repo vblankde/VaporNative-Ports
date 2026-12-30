@@ -37,7 +37,7 @@ public abstract class DsGameMenu
     float _nextTry;
     bool _idle = true, _paused, _visible, _transitioning, _companion = true, _disposed, _nativeOpen, _pressed;
 
-    public static DsHealthPlace HealthPlace => DsHealthPlaces.Parse(PortSettings.GetString("dualscreen_hud"));
+    public static DsHealthPlace HealthPlace => DsHealthPlaces.Parse(PortSettings.GetString("port.health"));
 
     protected DsGameMenu(RectTransform root, string[] ids, int layers, float depth, Vector2 health, float healthScale)
     {

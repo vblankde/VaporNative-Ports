@@ -38,6 +38,15 @@ class PackTest(unittest.TestCase):
         with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
             self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
 
+    def test_settings_are_checked_and_packed(self):
+        setting = '{"id": "health", "name": "Health", "default": "top", "choices": [{"value": "%s", "name": "Top"}]}'
+        self.write("games/new-game/settings.json", f"[{setting % 'top'}]")
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertIn("settings.json", archive.namelist())
+        for wrong in (setting % "bottom", f"{setting % 'top'}, {setting % 'top'}"):
+            self.write("games/new-game/settings.json", f"[{wrong}]")
+            self.assertRaises(SystemExit, self.packed)
+
     def test_the_list_names_the_exact_file(self):
         output = self.packed()
         listing = json.loads((output / "ports.json").read_text())
