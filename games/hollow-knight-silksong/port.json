@@ -8,6 +8,7 @@
   "steamDepotId": 1030303,
   "steamManifest": "6884175362890901587",
   "downloadBytes": 9900000000,
+  "packedBytes": 100000000,
   "saves": {
     "folder": "default",
     "synced": "user[1-4](_[0-9]+(\\.[0-9]+)*)?\\.dat|shared\\.dat|Restore_Points[1-4]/(NODEL)?restoreData[0-9]+\\.dat",

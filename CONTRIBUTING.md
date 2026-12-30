@@ -16,7 +16,6 @@
 | :--- | :--- |
 | `port.json` | What the launcher needs to know: names, Steam ids, saves and build options, and where its Unity engine is downloaded from |
 | `settings.json` | The settings the launcher shows for this game, when it has any |
-| `files.json` | The exact game files it was made for, when the game's layout needs that |
 | `entrypoints.json` | The code Unity starts |
 | `src` | The code itself |
 | `CHANGELOG.md` | Every version and what it changed |
