@@ -74,6 +74,7 @@ public sealed class DrMapPage : IDrPage
         var cabin = (CabinPanel)GameManager.Instance.UI.PlayerTabbedPanel.TabbedPanels[2].panel;
         _centre = DrParts.Copy(DsPrivate.Get<BasicButtonWrapper>(cabin, "mapButton"), _area);
         DrParts.Place(_centre, new Rect(place.width - 440f, place.height - 116f, 385f, 63f), 1.4f);
+        DrParts.Remove(_centre.GetComponentInChildren<ControlPromptIcon>(true));
         DrParts.Say(_centre, "prompt.recenter-map");
     }
 

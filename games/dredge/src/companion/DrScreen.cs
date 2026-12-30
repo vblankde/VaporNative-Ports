@@ -12,17 +12,17 @@ public interface IDrPage
 
 public sealed class DrScreen
 {
-    const float TabsHeight = 84f, TabScale = 1.6f, Slow = 0.25f;
+    const float TabsHeight = 84f, TabScale = 1.6f;
 
     readonly UIController _menus;
     readonly RectTransform _root;
     readonly DsInput _input = new DsInput();
     readonly List<TabUI> _tabs = new List<TabUI>();
+    readonly List<Image> _tabFaces = new List<Image>();
     readonly List<IDrPage> _pages = new List<IDrPage>();
 
     int _open;
     bool _touchBelowTabs;
-    float _next;
 
     public DrScreen(RectTransform canvas, int layer, UIController menus)
     {
@@ -47,6 +47,7 @@ public sealed class DrScreen
             DrParts.Place(tab, new Rect(i * width, 4f, width, TabsHeight - 4f), TabScale);
             if (names[i] != null) DrParts.Say(tab, names[i]);
             _tabs.Add(tab.GetComponent<TabUI>());
+            _tabFaces.Add(_tabs[i].Button.image);
         }
         DrParts.Quiet(_root);
         DrParts.OnLayer(_root, layer);
@@ -61,8 +62,6 @@ public sealed class DrScreen
     {
         _input.Poll();
         foreach (var gesture in _input.Gestures) Touch(gesture);
-        if (_open != 0 && _input.Gestures.Count == 0 && Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + Slow;
         _pages[_open].Refresh(game);
     }
 
@@ -84,11 +83,10 @@ public sealed class DrScreen
     void Open(int page)
     {
         _open = page;
-        _next = 0f;
         for (int i = 0; i < _pages.Count; i++)
         {
             _pages[i].Show(i == page);
-            _tabs[i].TabImage.sprite = i == page ? _tabs[i].SelectedSprite : _tabs[i].UnselectedSprite;
+            _tabFaces[i].sprite = i == page ? _tabs[i].SelectedSprite : _tabs[i].UnselectedSprite;
         }
     }
 }

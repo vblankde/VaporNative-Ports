@@ -1,4 +1,5 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,6 +10,10 @@ public sealed class DrItemCard
 
     readonly TooltipUI _game;
     readonly RectTransform _original, _card;
+    readonly VerticalLayoutGroup _rows;
+    readonly List<ILayoutable> _sections = new List<ILayoutable>();
+
+    bool _measured;
 
     public DrItemCard(Transform parent, Rect place)
     {
@@ -18,6 +23,7 @@ public sealed class DrItemCard
         _card.anchorMin = _card.anchorMax = _card.pivot = new Vector2(0f, 1f);
         _card.localScale = new Vector3(Scale, Scale, 1f);
         _card.anchoredPosition = new Vector2(place.x, -place.y);
+        _rows = Twin<VerticalLayoutGroup>("verticalLayoutGroup");
         _card.gameObject.SetActive(false);
     }
 
@@ -28,6 +34,8 @@ public sealed class DrItemCard
         _card.gameObject.SetActive(item != null);
         if (item == null) return;
         foreach (Transform section in _card) section.gameObject.SetActive(false);
+        _sections.Clear();
+        _measured = false;
         var data = item.GetItemData<SpatialItemData>();
         On(Twin<TooltipSectionHeader>("itemHeaderWithIcon")).Init<ItemData>(data, Mode);
         if (data.itemSubtype == ItemSubtype.FISH) On(Twin<TooltipSectionFishDetails>("fishDetails")).Init((FishItemInstance)item, Mode);
@@ -43,12 +51,23 @@ public sealed class DrItemCard
         if (data is GadgetItemData gadget) On(Twin<TooltipSectionGadgetDetails>("gadgetDetails")).Init(gadget, item, Mode);
         On(Twin<TooltipSectionDescription>("description")).Init<ItemData>(data, Mode);
         if (data.hasAdditionalNote) On(Twin<TooltipSectionAdditionalNote>("additionalNote")).Init<ItemData>(data, Mode);
-        LayoutRebuilder.MarkLayoutForRebuild(_card);
     }
 
-    static T On<T>(T section) where T : Component
+    public void Settle()
+    {
+        if (!_card.gameObject.activeSelf || _rows.enabled && _measured) return;
+        if (_measured) _rows.enabled = true;
+        else if (_sections.TrueForAll(section => section.IsLayedOut))
+        {
+            _measured = true;
+            _rows.enabled = false;
+        }
+    }
+
+    T On<T>(T section) where T : Component, ILayoutable
     {
         section.gameObject.SetActive(true);
+        _sections.Add(section);
         return section;
     }
 }

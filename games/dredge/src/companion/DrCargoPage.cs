@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public sealed class DrCargoPage : IDrPage
 {
-    const float Margin = 16f, GridScale = 1.2f;
+    const float Margin = 16f, GridScale = 1.2f, LooksEvery = 0.25f;
 
     readonly Transform _root;
     readonly int _layer;
@@ -16,6 +16,7 @@ public sealed class DrCargoPage : IDrPage
     readonly Dictionary<RectTransform, SpatialItemInstance> _shown = new Dictionary<RectTransform, SpatialItemInstance>();
 
     int _contents;
+    float _nextLook;
     SpatialItemInstance _read;
 
     public DrCargoPage(UIController menus, Transform root, Rect place, int layer)
@@ -64,6 +65,7 @@ public sealed class DrCargoPage : IDrPage
     {
         _area.gameObject.SetActive(shown);
         _contents = 0;
+        _nextLook = 0f;
     }
 
     public void Touch(DsGesture gesture, Vector2 point)
@@ -78,6 +80,9 @@ public sealed class DrCargoPage : IDrPage
 
     public void Refresh(GameManager game)
     {
+        _card.Settle();
+        if (Time.unscaledTime < _nextLook) return;
+        _nextLook = Time.unscaledTime + LooksEvery;
         SerializableGrid hold = game.SaveData.GetGridByKey(GridKey.INVENTORY);
         int contents = Look(hold, game.Player.CanMoveInstalledItems);
         if (contents == _contents) return;

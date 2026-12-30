@@ -36,6 +36,9 @@ public static class DrParts
 
     public static void Quiet(Transform root)
     {
+        foreach (var button in root.GetComponentsInChildren<Selectable>(true))
+            if (button.transition == Selectable.Transition.ColorTint && button.targetGraphic != null)
+                button.targetGraphic.color *= button.colors.normalColor * button.colors.colorMultiplier;
         foreach (var script in root.GetComponentsInChildren<MonoBehaviour>(true).Reverse())
             if (script is IEventSystemHandler && !(script is Graphic)) UnityEngine.Object.DestroyImmediate(script);
         foreach (var graphic in root.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
