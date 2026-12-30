@@ -14,7 +14,8 @@ FORMAT = 1
 def files(root, port):
     packed = {"LICENSE": root / "LICENSE"}
     packed |= {path.name: path for path in port.glob("*.json")}
-    packed |= {f"src/{path.relative_to(port / 'src').as_posix()}": path for path in (port / "src").rglob("*") if path.is_file()}
+    for folder in ("src", "fixes"):
+        packed |= {path.relative_to(port).as_posix(): path for path in (port / folder).rglob("*") if path.is_file()}
     shared = root / "shared/src"
     packed |= {f"src/shared/{path.relative_to(shared).as_posix()}": path for path in shared.rglob("*") if path.is_file()}
     return dict(sorted(packed.items()))
@@ -45,6 +46,15 @@ def check_version(description):
         raise SystemExit(f"{description} needs the engine it is built with: unity, for the same version as unityVersion.")
 
 
+def check_fixes(port):
+    path = port / "fixes.json"
+    fixes = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+    if any(set(fix) != {"assembly", "replace", "with"} for fix in fixes):
+        raise SystemExit(f"{path}: every fix needs assembly, replace and with.")
+    if bool(fixes) != any((port / "fixes").rglob("*.cs")):
+        raise SystemExit(f"{port} needs both fixes.json and the code in fixes, or neither.")
+
+
 def changes(port):
     sections = re.split(r"^## (.+)$", (port / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
     return [(version.strip(), text.strip()) for version, text in zip(sections[::2], sections[1::2])]
@@ -57,6 +67,7 @@ def pack_all(root, output, tag):
     for description in sorted(root.glob("games/*/port.json"), key=lambda path: path.parent.name):
         port = description.parent
         check_settings(port)
+        check_fixes(port)
         check_version(description)
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
