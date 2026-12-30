@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using VaporNative.DualScreen;
 using UnityEngine;
+using UnityEngine.UI;
 
 public sealed class DrCompanion : MonoBehaviour, IDirectDisplayContent
 {
@@ -14,6 +15,7 @@ public sealed class DrCompanion : MonoBehaviour, IDirectDisplayContent
     DirectDisplayPresentation _presentation;
     DirectDisplayHost _host;
     DrScreen _screen;
+    Image _backdrop;
     bool _active;
 
     static void Bootstrap()
@@ -53,10 +55,23 @@ public sealed class DrCompanion : MonoBehaviour, IDirectDisplayContent
         _host.SetDisplayPresent(Connected);
         if (Connected && _presentation.Ready)
         {
-            _presentation.OverlayCamera.gameObject.SetActive(false);
+            DrawWithoutCameras();
             _host.SetPresentationReady(true, _presentation.Width, _presentation.Height);
         }
         else _host.SetPresentationReady(false);
+    }
+
+    void DrawWithoutCameras()
+    {
+        _presentation.Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        _presentation.Canvas.targetDisplay = DisplayIndex;
+        _presentation.Camera.gameObject.SetActive(false);
+        _presentation.OverlayCamera.gameObject.SetActive(false);
+        if (_backdrop != null) return;
+        Vector2 size = _presentation.Root.rect.size;
+        _backdrop = DrParts.Box("Backdrop", _presentation.Root, new Rect(Vector2.zero, size)).gameObject.AddComponent<Image>();
+        _backdrop.color = Color.black;
+        _backdrop.raycastTarget = false;
     }
 
     void Update()
