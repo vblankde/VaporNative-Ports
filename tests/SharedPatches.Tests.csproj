@@ -23,6 +23,7 @@
     <Compile Include="../games/hollow-knight-silksong/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
     <Compile Include="../games/hollow-knight/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
     <Compile Include="../games/valheim/src/VideoRules.cs" Link="Valheim/VideoRules.cs" />
+    <Compile Include="../games/dredge/src/companion/ChartView.cs" Link="Dredge/ChartView.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="GameplayPerformanceFixture.cs" />

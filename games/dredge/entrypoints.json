@@ -2,6 +2,7 @@
   "entryPoints": [
     {"className": "DredgeStart", "methodName": "Bootstrap", "loadTypes": 2},
     {"className": "PerfOverlay", "methodName": "Bootstrap", "loadTypes": 2},
-    {"className": "GameMenuBridge", "methodName": "Bootstrap", "loadTypes": 0}
+    {"className": "GameMenuBridge", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "DrCompanion", "methodName": "Bootstrap", "loadTypes": 0}
   ]
 }
