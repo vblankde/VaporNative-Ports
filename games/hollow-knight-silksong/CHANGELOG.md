@@ -1,12 +1,10 @@
-## 1.0.1
-
-- The map hides while the game is paused
-
 ## 1.0.0
 
-- The bottom screen shows the game's own menu, with its own look and words
-- The journal, map and tasks appear once the game has unlocked them
-- The map shows the surrounding areas, the full map, the game's own markers and its key
-- Health on the top screen, the bottom screen or both
-- Steam achievements
-- Controller support
+Hollow Knight: Silksong on the AYN Thor. The game plays on the top screen, and its own menu stays open on the bottom one.
+
+- Inventory, crest and tools, tasks, journal and map on the bottom screen, controlled by touch
+- Crests and tools are changed at a bench, as in the game
+- Drag and zoom the map, switch between the area and the whole of Pharloom, and place markers
+- Health and silk on the top screen, the bottom screen or both
+- Steam achievements and cloud saves
+- Full controller support

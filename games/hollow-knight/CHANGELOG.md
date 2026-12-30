@@ -1,13 +1,10 @@
-## 1.0.1
-
-- The bottom screen responds to touch
-- The map hides while the game is paused
-
 ## 1.0.0
 
-- The bottom screen shows the game's own menu, with its own look and words
-- Charms, the journal and the map appear once the game has unlocked them
-- The map shows the current area, the full map, the game's own markers and its key
-- Health on the top screen, the bottom screen or both
-- Steam achievements
-- Controller support
+Hollow Knight on the AYN Thor. The game plays on the top screen, and its own menu stays open on the bottom one.
+
+- Inventory, charms, journal and map on the bottom screen, controlled by touch
+- Charms are changed at a bench, as in the game
+- Drag and zoom the map, switch between the area and the whole of Hallownest, and place markers
+- Health and soul on the top screen, the bottom screen or both
+- Steam achievements and cloud saves
+- Full controller support
