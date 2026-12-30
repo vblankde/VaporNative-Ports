@@ -7,6 +7,7 @@
   "steamAppId": 1562430,
   "steamDepotId": 1562431,
   "steamManifest": "6824303945564843279",
+  "largestVideo": 1920,
   "downloadBytes": 600000000,
   "packedBytes": 700000000,
   "saves": {

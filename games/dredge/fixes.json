@@ -1,5 +1,14 @@
 [
   {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.Application.get_persistentDataPath", "with": "SaveFiles.Folder"},
   {"assembly": "Assembly-CSharp.dll", "replace": "System.IO.File.Delete", "with": "SaveFiles.SetAside"},
-  {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.SystemInfo.get_deviceModel", "with": "Handheld.Model"}
+  {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.SystemInfo.get_deviceModel", "with": "Handheld.Model"},
+  {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.Debug.get_unityLogger", "with": "GameLog.Logger"},
+  {"assembly": "Assembly-CSharp.dll", "replace": "UnityEngine.Application.Quit", "with": "NoSteam.StayOpen"},
+  {"assembly": "Assembly-CSharp.dll", "replace": "ChromaSDK.ChromaAnimationAPI.IsChromaSDKAvailable", "with": "NoKeyboardLights.Available"},
+  {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.get_CanEmit", "with": "WithoutNewCode.CanWriteCode"},
+  {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.UnityExtensions.SafeIsUnityNull", "with": "WithoutNewCode.IsNull"},
+  {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.CreateWeakInstanceFieldGetter", "with": "WithoutNewCode.ReadField"},
+  {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.CreateWeakInstanceFieldSetter", "with": "WithoutNewCode.WriteField"},
+  {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.CreateWeakInstancePropertyGetter", "with": "WithoutNewCode.ReadProperty"},
+  {"assembly": "Sirenix.Serialization.dll", "replace": "Sirenix.Serialization.Utilities.EmitUtilities.CreateWeakInstancePropertySetter", "with": "WithoutNewCode.WriteProperty"}
 ]

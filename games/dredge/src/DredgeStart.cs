@@ -6,28 +6,29 @@ public sealed class DredgeStart : MonoBehaviour
     static void Bootstrap()
     {
         Application.targetFrameRate = Screen.currentResolution.refreshRate;
-        StandInForSteam();
+        KeepLandscape();
         var holder = new GameObject("DredgeStart");
         DontDestroyOnLoad(holder);
         holder.AddComponent<DredgeStart>();
+        LogoVideo.Watch(holder);
     }
 
-    static void StandInForSteam()
+    static void KeepLandscape()
     {
-        var holder = new GameObject("SteamManager");
-        holder.SetActive(false);
-        DontDestroyOnLoad(holder);
-        DsPrivate.SetStatic(typeof(SteamManager), "s_instance", holder.AddComponent<SteamManager>());
+        Screen.autorotateToPortrait = false;
+        Screen.autorotateToPortraitUpsideDown = false;
+        Screen.autorotateToLandscapeLeft = true;
+        Screen.autorotateToLandscapeRight = true;
+        Screen.orientation = ScreenOrientation.AutoRotation;
     }
 
     void Update()
     {
         if (GameManager.Instance == null) return;
-        Debug.unityLogger.logEnabled = true;
         var achievements = GameManager.Instance.AchievementManager;
         if (achievements == null || DsPrivate.Get<IAchievementStrategy>(achievements, "achievementStrategy") == null) return;
         if (SteamAchievements.Load()) DsPrivate.Set(achievements, "achievementStrategy", new SteamOnline());
-        Destroy(gameObject);
+        Destroy(this);
     }
 }
 #endif
