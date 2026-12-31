@@ -38,6 +38,7 @@ public sealed class DrScreen
         _pages.Add(new DrCargoPage(menus, _root, page, layer));
         _pages.Add(new DrPursuitsPage(menus.JournalWindow, _root, page));
         _pages.Add(new DrMessagesPage(menus.MessagesWindow, _root, page, layer));
+        _pages.Add(new DrEncyclopediaPage(menus.EncyclopediaWindow, _root, page, layer));
 
         var bar = DrParts.Box("Tabs", _root, new Rect(0f, 0f, size.x, TabsHeight)).gameObject.AddComponent<Image>();
         bar.color = Color.black;
@@ -47,12 +48,14 @@ public sealed class DrScreen
         {
             new LocalizedString(LanguageManager.STRING_TABLE, "map.header"), null,
             Label(cabin, "journalButton"), Label(cabin, "messagesButton"),
+            Label(cabin, "encyclopediaButton"),
         };
         float width = size.x / names.Length;
         for (int i = 0; i < names.Length; i++)
         {
             var tab = DrParts.Copy(original, bar.transform);
             DrParts.Place(tab, new Rect(i * width, 4f, width, TabsHeight - 4f), TabScale);
+            DrParts.Fill(tab, 6f, 22f);
             if (names[i] != null) DrParts.Say(tab, names[i]);
             _tabs.Add(tab.GetComponent<TabUI>());
             _tabFaces.Add(_tabs[i].Button.image);

@@ -129,4 +129,64 @@ public class DredgeCompanionTests
         list.Step(0.1f);
         Assert.Equal(held, list.Offset);
     }
+
+    [Fact]
+    public void TheBookOpensOnTheSheetWithTheFish()
+    {
+        var book = new BookView();
+        book.Fit(5);
+        Assert.Equal((0, false, true), (book.At, book.HasBefore, book.HasAfter));
+        book.Open(3);
+        Assert.Equal((2, true, true), (book.At, book.HasBefore, book.HasAfter));
+        Assert.True(book.Turn(1));
+        Assert.Equal((4, true, false), (book.At, book.HasBefore, book.HasAfter));
+        Assert.False(book.Turn(1));
+        Assert.True(book.Turn(-1));
+        Assert.Equal(2, book.At);
+    }
+
+    [Fact]
+    public void TheBookStaysOpenWhenFewerFishAreShown()
+    {
+        var book = new BookView();
+        book.Fit(40);
+        book.Open(33);
+        book.Fit(3);
+        Assert.Equal(2, book.At);
+        book.Open(-1);
+        Assert.Equal(0, book.At);
+        book.Fit(0);
+        Assert.Equal((0, false, false), (book.At, book.HasBefore, book.HasAfter));
+    }
+
+    static CargoShape Corner(int turn) => new CargoShape(new[] { 0, 1, 0 }, new[] { 0, 0, 1 }, turn);
+
+    [Theory]
+    [InlineData(0, 3, 4)]
+    [InlineData(90, 3, 5)]
+    [InlineData(180, 4, 5)]
+    [InlineData(270, 4, 4)]
+    public void AnItemKeepsItsMiddleWhenItTurns(int turn, int x, int y)
+    {
+        Assert.Equal((x, y), Corner(turn).RootNear(4f, 5f));
+    }
+
+    [Fact]
+    public void ADraggedItemSnapsToTheNearestPlace()
+    {
+        var single = new CargoShape(new[] { 0 }, new[] { 0 }, 0);
+        Assert.Equal((2, 3), single.RootNear(2.9f, 3.1f));
+        Assert.Equal((3, 3), single.RootNear(3.1f, 3.1f));
+        Assert.Equal((-1, 0), single.RootNear(-0.2f, 0.5f));
+    }
+
+    [Fact]
+    public void TheNearestPlacesComeFirst()
+    {
+        var single = new CargoShape(new[] { 0 }, new[] { 0 }, 0);
+        var roots = System.Linq.Enumerable.ToList(single.RootsNear(2.8f, 3.5f, 1));
+        Assert.Equal(9, roots.Count);
+        Assert.Equal((2, 3), roots[0]);
+        Assert.Equal((3, 3), roots[1]);
+    }
 }
