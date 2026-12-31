@@ -1,6 +1,6 @@
 {
   "id": "valheim",
-  "launcher": 4,
+  "launcher": 6,
   "runtimeStorageKey": "vh",
   "displayName": "Valheim",
   "artFocus": 0.5,
@@ -11,7 +11,12 @@
   "packedBytes": 170000000,
   "saves": {
     "folder": "valheim",
-    "synced": "(?!)",
+    "synced": "characters/(?!.*_backup_)[^/]+\\.fch|worlds/(?!.*_backup_)([^/]+\\.(fwl|db)|[^/]+/(_main\\.[0-9]+\\.(ok|chunks|db2|fwl2)|[^/]+\\.chunk))",
+    "folders": "characters|worlds(/[^/]+)?",
+    "groups": [
+      { "files": "characters/([^/]+)\\.fch", "main": "characters/[^/]+\\.fch", "whole": true },
+      { "files": "worlds/(?:([^/]+)\\.(?:fwl|db)|([^/]+)/[^/]+)", "main": "worlds/([^/]+\\.fwl|[^/]+/_main\\.[0-9]+\\.ok)", "whole": true }
+    ],
     "steamFolder": "",
     "steamAccountFolder": false,
     "steamMaximumFiles": 10000
