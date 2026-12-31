@@ -78,6 +78,14 @@ class PackTest(unittest.TestCase):
         self.write("games/new-game/fixes.json", '[{"assembly": "Game.dll"}]')
         self.assertRaises(SystemExit, self.packed)
 
+    def test_libraries_are_checked_and_packed(self):
+        library = '[{"url": "https://voice", "archive": "voice.aar", "sha256": "1", "library": "libvoice.so", "usedBy": "Voice.dll", "startedBy": "Voice"}]'
+        self.write("games/new-game/libraries.json", library)
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual(library, archive.read("libraries.json").decode())
+        self.write("games/new-game/libraries.json", '[{"url": "https://voice"}]')
+        self.assertRaises(SystemExit, self.packed)
+
     def test_a_port_without_an_exact_game_version_is_refused(self):
         for version in ('"currentGameVersion": "1.0"', '"steamManifest": "17"', '"currentGameVersion": "1.0", "steamManifest": "newest"'):
             self.write("games/new-game/port.json", self.port(version))

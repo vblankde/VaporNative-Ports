@@ -12,6 +12,7 @@ public static class ValheimStart
         PlatformManager.SetDistributionPlatform(new LauncherPlatform());
         TurnOffPlayFab();
         StartSteam();
+        ServerAnswers.Watch();
         VideoEnd.Watch();
         TextBoxKeyboard.Watch();
     }

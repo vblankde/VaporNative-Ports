@@ -1,0 +1,10 @@
+[
+  {
+    "url": "https://github.com/PlayFab/PlayFabParty/releases/download/v1.10.29/PlayFabParty.Android.Release.zip",
+    "archive": "libparty-full-release.aar",
+    "sha256": "58a529763279cc5306ffbeeba523d57f619450ad7da709e731ee77d12c83b6c0",
+    "library": "libparty.so",
+    "usedBy": "PlayFabParty.dll",
+    "startedBy": "com.microsoft.playfab.party.PartyLibInitializationProvider"
+  }
+]

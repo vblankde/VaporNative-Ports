@@ -4,3 +4,4 @@
 | :--- | :--- | :--- | :--- |
 | [Dual Souls](https://github.com/Darkaxt/HollowKnightAndroid) | Darkaxt | MIT | The foundation: Hollow Knight's port and the shared bottom screen |
 | [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) | jakobkhansen | MIT | The original Silksong port and its dual screen |
+| [PlayFab Party](https://github.com/PlayFab/PlayFabParty) | Microsoft | MIT | Crossplay in Valheim. Downloaded during the install, never packed |

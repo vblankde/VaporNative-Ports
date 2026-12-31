@@ -30,6 +30,7 @@
 - `largestVideo` in `port.json` is the longest side a video may have, in pixels. Larger ones are made smaller during the install, because a device may not play them. This works for VP8 videos. Without it, all videos stay as they are.
 - Each setting in `settings.json` has an `id`, a `name`, its `choices` and the `default` one. Add `"companion": true` when it only does something with the companion on. The code reads the choice with `PortSettings.GetString("port.<id>")`.
 - Each fix in `fixes.json` has the `assembly` to change, the static method to `replace`, and the one in `fixes` to call `with`, both as `Namespace.Type.Method`. The arguments must match, and an `object` takes any class of the game. A generic call needs a generic method. The code in `fixes` can use Unity, but none of the game's types. A fix that finds no call to replace stops the install.
+- Each entry in `libraries.json` is an Android library that the game asks for and has only for PCs. `url` is a zip from its maker, `archive` the `.aar` in it, `sha256` the checksum of that `.aar` and `library` the file in it. `usedBy` is the game's assembly that calls it, and `startedBy` the content provider that starts it. It is downloaded during the install and never packed.
 - Never remove a field from `port.json`: older launchers still read it.
 
 ## What a port needs
