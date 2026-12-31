@@ -229,7 +229,15 @@ public class CanvasScaler:MonoBehaviour
     protected void SetScaleFactor(float value){}
     protected void SetReferencePixelsPerUnit(float value){}
 }
-public enum CameraClearFlags { SolidColor,Depth }
+public enum CameraClearFlags { SolidColor,Depth,Nothing }
+public enum CameraEvent { AfterEverything }
+public enum BuiltinRenderTextureType { CameraTarget }
+public class CommandBuffer
+{
+    public string name;public RenderTexture Source;public bool Released;
+    public void Blit(RenderTexture source,BuiltinRenderTextureType target)=>Source=source;
+    public void Release()=>Released=true;
+}
 public class Camera:MonoBehaviour
 {
     static readonly List<Camera> Cameras=new();
@@ -242,6 +250,8 @@ public class Camera:MonoBehaviour
     public CameraClearFlags clearFlags;public Color backgroundColor;
     public bool enabled;public RenderTexture targetTexture;public int cullingMask=32,targetDisplay;
     public new bool isActiveAndEnabled=>enabled&&gameObject.activeInHierarchy;
+    public readonly List<CommandBuffer> Buffers=new();
+    public void AddCommandBuffer(CameraEvent when,CommandBuffer buffer)=>Buffers.Add(buffer);
     public static event Action<Camera> onPreCull,onPostRender;
     public static int PreSubscribers=>onPreCull?.GetInvocationList().Length??0;
     public static int PostSubscribers=>onPostRender?.GetInvocationList().Length??0;
@@ -277,6 +287,8 @@ public class Sprite:Object{public Rect rect;}
 public class RenderTexture:Object
 {
     public int width,height,Creates;bool created=true;
+    public RenderTexture(){}
+    public RenderTexture(int width,int height,int depth){this.width=width;this.height=height;}
     public bool IsCreated()=>created;public bool Create(){Creates++;created=true;return true;}
     public void Release(){created=false;}
 }
