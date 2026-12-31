@@ -1,7 +1,7 @@
 // Exact-shaped scalar/native API boundary, isolated from published HK fixtures.
 namespace SsShellContracts.GlobalEnums
 {
-    public enum GameState{PLAYING,PAUSED,EXITING_LEVEL,LOADING}
+    public enum GameState{PLAYING,PAUSED,EXITING_LEVEL,LOADING,ENTERING_LEVEL}
     public enum UIState{PLAYING,PAUSED,MAIN_MENU_HOME}
     public enum MapZone{NONE}
 }

@@ -206,6 +206,7 @@ public class GameManager
     public int Subscribers=0;
     public void Pause(bool value){isPaused=value;ui.uiState=value?GlobalEnums.UIState.PAUSED:GlobalEnums.UIState.PLAYING;GamePausedChange?.Invoke(value);}
     public void Boundary(){GameStateChange?.Invoke(GlobalEnums.GameState.LOADING);}
+    public void Enter(){GameStateChange?.Invoke(GlobalEnums.GameState.ENTERING_LEVEL);}
     public void Unload(){UnloadingLevel?.Invoke();}
     public void Finish(){IsInSceneTransition=false;OnFinishedEnteringScene?.Invoke();}
     public int PauseSubscriptions=>GamePausedChange?.GetInvocationList().Length??0;
