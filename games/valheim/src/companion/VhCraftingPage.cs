@@ -33,7 +33,7 @@ public sealed class VhCraftingPage : VhPage
     readonly VhList _list;
     readonly RectTransform _craftTab, _upgradeTab, _repair, _variant, _craft, _progress;
     readonly GameObject _stationLevel, _stationNeeded;
-    readonly TMP_Text _station, _stationLevelWords, _stationNeededWords, _name, _text, _kind, _craftWords;
+    readonly TMP_Text _station, _stationLevelWords, _stationNeededWords, _name, _text, _first, _second, _kind, _craftWords;
     readonly Image _stationIcon, _icon, _glow;
     readonly VhBar _done;
     readonly Color _canCraft, _cannotCraft;
@@ -71,7 +71,9 @@ public sealed class VhCraftingPage : VhPage
         _icon = VhParts.Picture("Icon", Page, new Rect(498f, 184f, 118f, 118f));
         _name = VhParts.Words(game.m_recipeName, Page, new Rect(636f, 184f, 550f, 62f), 50f, TextAlignmentOptions.Left);
         _variant = VhScreen.Button(game.m_variantButton, Page, new Rect(636f, 250f, 170f, 52f), "$inventory_style");
-        _text = VhParts.Words(game.m_recipeDecription, Page, new Rect(498f, 316f, 688f, 326f), 30f, TextAlignmentOptions.TopLeft);
+        _text = VhParts.Words(game.m_recipeDecription, Page, new Rect(498f, 312f, 688f, 104f), 30f, TextAlignmentOptions.TopLeft);
+        _first = VhParts.Words(game.m_recipeDecription, Page, new Rect(498f, 424f, 338f, 220f), 28f, TextAlignmentOptions.TopLeft);
+        _second = VhParts.Words(game.m_recipeDecription, Page, new Rect(848f, 424f, 338f, 220f), 28f, TextAlignmentOptions.TopLeft);
         _kind = VhParts.Words(game.m_itemCraftType, Page, new Rect(498f, 646f, 688f, 42f), 32f, TextAlignmentOptions.Center);
 
         Transform originals = game.m_recipeRequirementList[0].transform.parent;
@@ -276,6 +278,8 @@ public sealed class VhCraftingPage : VhPage
         VhParts.Show(_icon.gameObject, any);
         VhParts.Show(_name.gameObject, any);
         VhParts.Show(_text.gameObject, any);
+        VhParts.Show(_first.gameObject, any);
+        VhParts.Show(_second.gameObject, any);
         VhParts.Show(_kind.gameObject, any && _game.m_itemCraftType.gameObject.activeSelf);
         VhParts.Show(_variant.gameObject, any && _game.m_variantButton.gameObject.activeSelf);
         VhParts.Show(_stationNeeded, any && _game.m_minStationLevelIcon.gameObject.activeSelf);
@@ -292,8 +296,16 @@ public sealed class VhCraftingPage : VhPage
 
         VhParts.Face(_icon, _game.m_recipeIcon.sprite);
         VhParts.Say(_name, _game.m_recipeName.text);
-        VhParts.Say(_text, _game.m_recipeDecription.text);
+        var text = ItemText.Split(_game.m_recipeDecription.text);
+        VhParts.Say(_text, text.Description);
+        if (_first.text != text.First || _second.text != text.Second)
+        {
+            VhParts.Say(_first, text.First);
+            VhParts.Say(_second, text.Second);
+            VhParts.SameSize(_first, _second);
+        }
         VhParts.Say(_kind, _game.m_itemCraftType.text);
+        if (!_stationNeeded.activeSelf) return;
         VhParts.Say(_stationNeededWords, _game.m_minStationLevelText.text);
         var station = player.GetCurrentCraftingStation();
         bool low = int.TryParse(_game.m_minStationLevelText.text, out int least) && (station == null || station.GetLevel() < least);
