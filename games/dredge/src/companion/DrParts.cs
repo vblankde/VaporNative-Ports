@@ -62,6 +62,15 @@ public static class DrParts
         return box;
     }
 
+    public static void Picture(Image original, Transform parent, Rect place)
+    {
+        var picture = Box(original.name, parent, place).gameObject.AddComponent<Image>();
+        picture.sprite = original.sprite;
+        picture.type = original.type;
+        picture.color = original.color;
+        picture.pixelsPerUnitMultiplier = original.pixelsPerUnitMultiplier;
+    }
+
     public static void Place(RectTransform part, Rect place, float scale)
     {
         part.anchorMin = part.anchorMax = part.pivot = new Vector2(0f, 1f);
@@ -71,11 +80,10 @@ public static class DrParts
         part.anchoredPosition3D = new Vector3(place.x, -place.y, 0f);
     }
 
-    public static void Say(Component text, string key)
-    {
-        var words = text.GetComponentInChildren<LocalizeStringEvent>(true);
-        words.StringReference = new LocalizedString(LanguageManager.STRING_TABLE, key);
-    }
+    public static void Say(Component text, string key) => Say(text, new LocalizedString(LanguageManager.STRING_TABLE, key));
+
+    public static void Say(Component text, LocalizedString words) =>
+        text.GetComponentInChildren<LocalizeStringEvent>(true).StringReference = words;
 
     public static bool Contains(RectTransform part, Transform root, Vector2 point) =>
         part.gameObject.activeInHierarchy &&

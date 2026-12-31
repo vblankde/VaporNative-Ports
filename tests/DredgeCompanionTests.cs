@@ -66,4 +66,67 @@ public class DredgeCompanionTests
         At(view, 0.6f, 0.6f);
         Assert.True(view.Following);
     }
+
+    static ListScroll List(float shown = 100f, float contents = 300f)
+    {
+        var list = new ListScroll();
+        list.Fit(shown, contents);
+        return list;
+    }
+
+    [Fact]
+    public void ListStopsAtBothEnds()
+    {
+        var list = List();
+        list.Move(-50f);
+        Assert.Equal(0f, list.Offset);
+        list.Move(5000f);
+        Assert.Equal(200f, list.Offset);
+    }
+
+    [Fact]
+    public void ListThatFitsDoesNotMove()
+    {
+        var list = List(300f, 100f);
+        list.Move(50f);
+        Assert.Equal(0f, list.Offset);
+    }
+
+    [Fact]
+    public void ListKeepsItsPlaceUntilItGetsTooShort()
+    {
+        var list = List();
+        list.Move(150f);
+        list.Fit(100f, 400f);
+        Assert.Equal(150f, list.Offset);
+        list.Fit(100f, 180f);
+        Assert.Equal(80f, list.Offset);
+    }
+
+    [Fact]
+    public void FlungListSlowsDownAndStops()
+    {
+        var list = List(100f, 100000f);
+        list.Fling(1000f);
+        list.Step(0.1f);
+        float first = list.Offset;
+        list.Step(0.1f);
+        Assert.InRange(list.Offset - first, 1f, first - 1f);
+        for (int i = 0; i < 100; i++) list.Step(0.1f);
+        float end = list.Offset;
+        list.Step(0.1f);
+        Assert.Equal(end, list.Offset);
+    }
+
+    [Fact]
+    public void TouchingAFlungListHoldsIt()
+    {
+        var list = List();
+        list.Fling(500f);
+        list.Step(0.1f);
+        list.Hold();
+        float held = list.Offset;
+        list.Step(0.1f);
+        Assert.Equal(held, list.Offset);
+    }
 }

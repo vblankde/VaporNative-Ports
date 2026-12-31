@@ -1,6 +1,7 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.UI;
 
 public interface IDrPage
@@ -35,11 +36,18 @@ public sealed class DrScreen
         var page = new Rect(0f, TabsHeight, size.x, size.y - TabsHeight);
         _pages.Add(new DrMapPage((MapWindow)menus.MapWindow, _root, page, layer));
         _pages.Add(new DrCargoPage(menus, _root, page, layer));
+        _pages.Add(new DrPursuitsPage(menus.JournalWindow, _root, page));
+        _pages.Add(new DrMessagesPage(menus.MessagesWindow, _root, page, layer));
 
         var bar = DrParts.Box("Tabs", _root, new Rect(0f, 0f, size.x, TabsHeight)).gameObject.AddComponent<Image>();
         bar.color = Color.black;
         TabUI original = menus.PlayerTabbedPanel.TabbedPanels[1].tab;
-        string[] names = { "map.header", null };
+        TabbedPanel cabin = menus.PlayerTabbedPanel.TabbedPanels[2].panel;
+        LocalizedString[] names =
+        {
+            new LocalizedString(LanguageManager.STRING_TABLE, "map.header"), null,
+            Label(cabin, "journalButton"), Label(cabin, "messagesButton"),
+        };
         float width = size.x / names.Length;
         for (int i = 0; i < names.Length; i++)
         {
@@ -55,6 +63,9 @@ public sealed class DrScreen
         Object.Destroy(workshop.gameObject);
         Open(0);
     }
+
+    static LocalizedString Label(TabbedPanel cabin, string button) =>
+        DsPrivate.Get<BasicButtonWrapper>(cabin, button).LocalizedString.StringReference;
 
     public bool BelongsTo(UIController menus) => _root != null && _menus == menus;
 
