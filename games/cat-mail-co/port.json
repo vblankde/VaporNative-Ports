@@ -7,6 +7,7 @@
   "steamAppId": 4380490,
   "steamDepotId": 4380491,
   "steamManifest": "8418542706835813226",
+  "multiplayer": true,
   "downloadBytes": 1030000000,
   "packedBytes": 600000000,
   "saves": {
