@@ -1,0 +1,12 @@
+[
+  {
+    "id": "graphics",
+    "name": "Graphics",
+    "companion": false,
+    "default": "full",
+    "choices": [
+      {"value": "full", "name": "Full"},
+      {"value": "light", "name": "Light"}
+    ]
+  }
+]

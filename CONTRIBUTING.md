@@ -7,7 +7,7 @@
 | `games/hollow-knight` | Hollow Knight's bottom screen and inventory touch |
 | `games/hollow-knight-silksong` | Silksong's bottom screen and inventory touch |
 | `games/valheim` | Valheim's connection to the launcher |
-| `games/cat-mail-co` | How Cat Mail Co.'s code is translated |
+| `games/cat-mail-co` | How Cat Mail Co.'s code is translated, and its bottom screen |
 | `shared` | What several games use: the bottom screen's frame, controller fixes, resolution, vibration and achievements |
 | `tests` | Tests for the code above |
 | `scripts` | Testing and packing |
@@ -25,6 +25,7 @@
 | `shared.txt` | The files from `shared/src` this port needs, one on each line. Without it, a port gets all of them |
 | `code.json` | How the code of a game without readable code is translated |
 | `code` | C++ that takes the place of functions in that code |
+| `companion` | A page for the bottom screen, for a game whose code is translated |
 | `CHANGELOG.md` | Every version and what it changed |
 
 - **List every new entry point in `entrypoints.json`.** One that is missing there never runs, and nothing reports it.
@@ -35,6 +36,7 @@
 - Each fix in `fixes.json` has the `assembly` to change, the static method to `replace`, and the one in `fixes` to call `with`, both as `Namespace.Type.Method`. The arguments must match, and an `object` takes any class of the game. A generic call needs a generic method. The code in `fixes` can use Unity, but none of the game's types. A fix that finds no call to replace stops the install.
 - Each entry in `libraries.json` is an Android library that the game asks for and has only for PCs. `url` is a zip from its maker, `archive` the `.aar` in it, `sha256` the checksum of that `.aar` and `library` the file in it. `usedBy` is the game's assembly that calls it, and `startedBy` the content provider that starts it. Leave both out when the game finds the library by its name and it has no Java. It is downloaded during the install and never packed.
 - With a `code.json`, the game's own `GameAssembly.dll` is translated during the install, and the port needs no `patchAssembly`. `replaced` lists the functions that `code` brings itself, by their place in that file: `g_<place>` is the new one and `o_<place>` the original.
+- `companion/index.html` is shown on the bottom screen of a game that has a `code.json`. It works without the internet. `game.tell(text)` sends text to the port's own code, which reads it with `page::hear` and answers with `page::say`. The answer arrives in the page's `heard(text)`. Pictures come from the running game: the code writes them to `page::folder()`, and the page finds them in `pictures/`.
 - Never remove a field from `port.json`: older launchers still read it.
 
 ## What a port needs

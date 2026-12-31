@@ -99,6 +99,11 @@ class PackTest(unittest.TestCase):
             self.assertEqual("own", archive.read("code/own.cpp").decode())
             self.assertIn("code.json", archive.namelist())
 
+    def test_a_page_for_the_bottom_screen_is_packed(self):
+        self.write("games/new-game/companion/index.html", "page")
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual("page", archive.read("companion/index.html").decode())
+
     def test_a_port_without_an_exact_game_version_is_refused(self):
         for version in ('"currentGameVersion": "1.0"', '"steamManifest": "17"', '"currentGameVersion": "1.0", "steamManifest": "newest"'):
             self.write("games/new-game/port.json", self.port(version))

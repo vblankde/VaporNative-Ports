@@ -27,7 +27,7 @@ def shared_files(root, port):
 def files(root, port):
     packed = {"LICENSE": root / "LICENSE"}
     packed |= {path.name: path for path in port.glob("*.json")}
-    for folder in ("src", "fixes", "code"):
+    for folder in ("src", "fixes", "code", "companion"):
         packed |= {path.relative_to(port).as_posix(): path for path in (port / folder).rglob("*") if path.is_file()}
     packed |= {f"src/shared/{name}": path for name, path in shared_files(root, port).items()}
     return dict(sorted(packed.items()))

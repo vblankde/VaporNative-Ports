@@ -8,7 +8,7 @@ Steam games ported to Android for the AYN Thor, played through the Vapor Native 
 
 | Game | Version | On the bottom screen |
 | :--- | :--- | :--- |
-| **Cat Mail Co.** | [0.1.0](games/cat-mail-co/CHANGELOG.md) | Nothing yet |
+| **Cat Mail Co.** | [0.1.0](games/cat-mail-co/CHANGELOG.md) | Clock, stamps, map of destinations, how to weigh a parcel |
 | **DREDGE** | [0.1.0](games/dredge/CHANGELOG.md) | Map, cargo, pursuits, messages |
 | **Hollow Knight** | [1.0.0](games/hollow-knight/CHANGELOG.md) | Health and soul, map, inventory, charms, journal |
 | **Hollow Knight: Silksong** | [1.0.0](games/hollow-knight-silksong/CHANGELOG.md) | Health and silk, map, inventory, crest and tools, tasks, journal |
