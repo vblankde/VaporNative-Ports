@@ -21,6 +21,10 @@ public class GameMenuBridge : MonoBehaviour
         else PlayerHost.Tell("closeRefused", answer == ExitAnswer.Failed);
     });
 
+    void KeyboardDone(string text) => VaporKeyboard.Finish(text);
+
+    void KeyboardClosed(string unused) => VaporKeyboard.Finish(null);
+
     void CloseWithoutSaving(string unused) => Application.Quit();
 }
 #endif
