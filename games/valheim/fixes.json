@@ -4,6 +4,7 @@
   {"assembly": "assembly_utils.dll", "replace": "Steamworks.SteamUtils.IsSteamRunningOnSteamDeck", "with": "SteamClient.IsSteamDeck"},
   {"assembly": "gui_framework.dll", "replace": "Steamworks.SteamUtils.IsSteamInBigPictureMode", "with": "SteamClient.IsBigPicture"},
   {"assembly": "assembly_valheim.dll", "replace": "UnityEngine.Application.get_platform", "with": "GameFiles.Platform"},
+  {"assembly": "assembly_valheim.dll", "replace": "ZInput.OnGUI", "with": "KeyEvents.Ignore"},
   {"assembly": "assembly_valheim.dll", "replace": "Steamworks.SteamFriends.GetPersonaName", "with": "SteamClient.PersonaName"},
   {"assembly": "assembly_valheim.dll", "replace": "Steamworks.SteamApps.GetDLCCount", "with": "SteamClient.DlcCount"},
   {"assembly": "Splatform.Steam.dll", "replace": "Splatform.PlatformManager.SetDistributionPlatform", "with": "SteamClient.KeepOurPlatform"},

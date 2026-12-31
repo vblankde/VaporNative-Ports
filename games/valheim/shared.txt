@@ -1,5 +1,6 @@
 DsFrame/DsPrivate.cs
 Port/GameMenuBridge.cs
+Port/VaporKeyboard.cs
 Port/PerfOverlay.cs
 Port/PlayerHost.cs
 Port/PortSettings.cs
