@@ -1,0 +1,51 @@
+#if UNITY_ANDROID && !UNITY_EDITOR
+using System.IO;
+using Splatform;
+using UnityEngine;
+
+public sealed class LauncherPlatform : IDistributionPlatform
+{
+    const string Nobody = "76561197960265729";
+
+    public Platform Platform { get; } = new Platform("Steam");
+
+    public ILocalUser LocalUser { get; private set; }
+
+    public IUIProvider UIProvider { get; } = new NoUI();
+
+    public IPrivilegeProvider PrivilegeProvider { get; } = new AllPrivilegesGranted();
+
+    public ISaveDataProvider SaveDataProvider { get; private set; }
+
+    public IAchievementManager AchievementManager { get; private set; }
+
+    public void InitializeAsync(PlatformConfiguration platformConfiguration, AsyncOperationCompletedHandler completedHandler)
+    {
+        LocalUser = new LauncherUser(new PlatformUserID(Platform, SteamNumber()));
+        SaveDataProvider = new CloudFolder(Path.Combine(Application.persistentDataPath, "valheim"));
+        if (SteamAchievements.Load()) AchievementManager = new SteamOnline();
+        completedHandler(true);
+    }
+
+    public void Dispose() { }
+
+    static string SteamNumber()
+    {
+        var account = PortSettings.GetString("account", "");
+        return account.Length > 0 ? account : Nobody;
+    }
+
+    sealed class LauncherUser : ILocalUser
+    {
+        public LauncherUser(PlatformUserID id) => PlatformUserID = id;
+
+        public string DisplayName => "Player";
+
+        public PlatformUserID PlatformUserID { get; }
+
+        public bool IsSignedIn => true;
+
+        public event SignedInHandler SignedIn { add => value(); remove { } }
+    }
+}
+#endif
