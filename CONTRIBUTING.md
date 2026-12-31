@@ -14,16 +14,18 @@
 
 | File | What it holds |
 | :--- | :--- |
-| `port.json` | What the launcher needs to know: names, Steam ids, saves, Unity version and build options |
+| `port.json` | What the launcher needs to know: names, Steam ids, saves and build options, and where its Unity engine is downloaded from |
 | `settings.json` | The settings the launcher shows for this game, when it has any |
-| `files.json` | The exact game files it was made for, when the game's layout needs that |
 | `entrypoints.json` | The code Unity starts |
+| `fixes.json` | Calls in the game's own code to replace, when it needs any |
+| `fixes` | The code those calls go to |
 | `src` | The code itself |
 | `CHANGELOG.md` | Every version and what it changed |
 
 - **List every new entry point in `entrypoints.json`.** One that is missing there never runs, and nothing reports it.
 - `launcher` in `port.json` is the version of the port format it needs. Raise it when a port needs something older launchers don't have.
 - Each setting in `settings.json` has an `id`, a `name`, its `choices` and the `default` one. Add `"companion": true` when it only does something with the companion on. The code reads the choice with `PortSettings.GetString("port.<id>")`.
+- Each fix in `fixes.json` has the `assembly` to change, the static method to `replace`, and the one in `fixes` to call `with`, both as `Namespace.Type.Method`. The arguments must match. The code in `fixes` can use Unity, but none of the game's types. A fix that finds no call to replace stops the install.
 - Never remove a field from `port.json`: older launchers still read it.
 
 ## What a port needs

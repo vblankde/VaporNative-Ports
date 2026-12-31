@@ -24,8 +24,8 @@ class PackTest(unittest.TestCase):
         self.write("games/new-game/tests/Test.cs", "test")
         self.write("shared/src/Port/Shared.cs", "shared")
 
-    def port(self, version='"currentGameVersion": "1.0", "steamManifest": "17"'):
-        return '{"id": "new", "displayName": "New Game", "launcher": 1, %s}' % version
+    def port(self, version='"currentGameVersion": "1.0", "steamManifest": "17"', engine="6000.0.61f1"):
+        return '{"id": "new", "displayName": "New Game", "launcher": 1, "unityVersion": "6000.0.61f1", "unity": {"unityVersion": "%s"}, %s}' % (engine, version)
 
     def write(self, name, text):
         path = self.root / name
@@ -50,10 +50,25 @@ class PackTest(unittest.TestCase):
             self.write("games/new-game/settings.json", f"[{wrong}]")
             self.assertRaises(SystemExit, self.packed)
 
+    def test_fixes_are_checked_and_packed(self):
+        fix = '[{"assembly": "Game.dll", "replace": "Game.Save", "with": "Fix.Save"}]'
+        self.write("games/new-game/fixes.json", fix)
+        self.assertRaises(SystemExit, self.packed)
+        self.write("games/new-game/fixes/Fix.cs", "fix")
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual("fix", archive.read("fixes/Fix.cs").decode())
+            self.assertEqual(fix, archive.read("fixes.json").decode())
+        self.write("games/new-game/fixes.json", '[{"assembly": "Game.dll"}]')
+        self.assertRaises(SystemExit, self.packed)
+
     def test_a_port_without_an_exact_game_version_is_refused(self):
         for version in ('"currentGameVersion": "1.0"', '"steamManifest": "17"', '"currentGameVersion": "1.0", "steamManifest": "newest"'):
             self.write("games/new-game/port.json", self.port(version))
             self.assertRaises(SystemExit, self.packed)
+
+    def test_a_port_without_its_own_engine_is_refused(self):
+        self.write("games/new-game/port.json", self.port(engine="6000.0.52f1"))
+        self.assertRaises(SystemExit, self.packed)
 
     def test_the_list_names_the_exact_file(self):
         output = self.packed()

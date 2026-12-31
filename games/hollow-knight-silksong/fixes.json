@@ -1,0 +1,3 @@
+[
+  {"assembly": "Assembly-CSharp.dll", "replace": "System.IO.File.Replace", "with": "SafeIo.Replace"}
+]
