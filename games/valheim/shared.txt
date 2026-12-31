@@ -1,6 +1,7 @@
 DsFrame/DsPrivate.cs
 Port/GameMenuBridge.cs
 Port/PerfOverlay.cs
+Port/FrameRate.cs
 Port/PlayerHost.cs
 Port/PortSettings.cs
 Port/SteamAchievements.cs

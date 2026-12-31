@@ -25,7 +25,9 @@
 // no extra permissions needed; we sample /proc and /sys entries
 // that any app can read for its own process or the GPU device):
 //
-//   FPS            : Time.unscaledDeltaTime, smoothed.
+//   FPS            : frames that reached the main screen, counted by the
+//                    launcher (ShownFrames.java). The frames the game made,
+//                    where that is not available.
 //   CPU %          : /proc/stat overall device usage delta /
 //                    total ticks delta (jiffies-based, kernel-supplied).
 //   GPU %          : /sys/class/kgsl/kgsl-3d0/gpubusy — Adreno
@@ -114,6 +116,8 @@ public class PerfOverlay : MonoBehaviour
     int _frameAccum;
     float _timeAccum;
     string _displayText = "";
+    AndroidJavaClass _shownFrames;
+    int _shownBefore = -1;
     // OnGUI runs at least twice a frame; measuring the text only when it
     // changes keeps the overlay from allocating every frame.
     readonly GUIContent _content = new GUIContent();
@@ -287,6 +291,7 @@ public class PerfOverlay : MonoBehaviour
         {
             Debug.LogWarning("[PerfOverlay] battery service unavailable: " + ex.Message);
         }
+        StartShownFrames();
         foreach (var (path, kind) in _gpuPathCandidates)
         {
             if (File.Exists(path))
@@ -303,6 +308,22 @@ public class PerfOverlay : MonoBehaviour
         new Thread(SamplerLoop) { IsBackground = true, Name = "PerfOverlaySampler" }.Start();
         _sampleWake.Set();
     }
+
+    void StartShownFrames()
+    {
+        try
+        {
+            _shownFrames = new AndroidJavaClass("dev.vblankde.vapornative.player.ShownFrames");
+            _shownFrames.CallStatic("start", _activity);
+        }
+        catch (Exception ex)
+        {
+            _shownFrames = null;
+            Debug.Log("[PerfOverlay] counting the game's own frames: " + ex.Message);
+        }
+    }
+
+    int ShownFrames() => _shownFrames == null ? -1 : _shownFrames.CallStatic<int>("count");
 
     void SamplerLoop()
     {
@@ -394,6 +415,7 @@ public class PerfOverlay : MonoBehaviour
     void OnDestroy()
     {
         _samplerStop = true;
+        _shownFrames?.CallStatic("stop");
         _sampleWake.Set();
         _rDraw.Dispose(); _rSetPass.Dispose(); _rBatches.Dispose();
         _rTris.Dispose(); _rVerts.Dispose(); _rGcAlloc.Dispose();
@@ -432,7 +454,9 @@ public class PerfOverlay : MonoBehaviour
 
     void Refresh()
     {
-        float fps = _frameAccum / _timeAccum;
+        int shown = ShownFrames();
+        float fps = FrameRate.PerSecond(_frameAccum, _shownBefore, shown, _timeAccum);
+        _shownBefore = shown;
         float frameMs = (_timeAccum / _frameAccum) * 1000f;
         _frameAccum = 0;
         _timeAccum = 0f;
