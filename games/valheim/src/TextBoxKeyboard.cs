@@ -58,14 +58,12 @@ public sealed class TextBoxKeyboard : MonoBehaviour
     {
         _box = box;
         _open = true;
-        Debug.Log("input: keyboard for " + box.name); // TODO remove before the merge
         DsPrivate.Call(box, "UpdateVirtualKeyboardState", true);
         VaporKeyboard.Open(box.text, box.characterLimit, box.contentType == TMP_InputField.ContentType.Password, Finish);
     }
 
     void Finish(string text)
     {
-        Debug.Log("input: keyboard " + (text == null ? "closed" : "done")); // TODO remove before the merge
         var box = _box;
         _box = null;
         _open = false;

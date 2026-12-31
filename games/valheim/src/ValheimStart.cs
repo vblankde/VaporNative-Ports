@@ -13,7 +13,6 @@ public static class ValheimStart
         StandInForSteam();
         VideoEnd.Watch();
         TextBoxKeyboard.Watch();
-        InputLog.Watch();
     }
 
     static void TurnOffPlayFab() => PlayerPrefs.SetInt("ShouldTryAutoLogin", 0);
