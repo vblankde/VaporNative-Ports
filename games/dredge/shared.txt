@@ -1,0 +1,12 @@
+DsFrame/DsPrivate.cs
+Port/GameMenuBridge.cs
+Port/PerfOverlay.cs
+Port/PlayerHost.cs
+Port/PortSettings.cs
+Port/SteamAchievements.cs
+DsFrame/DsFrame.cs
+DsFrame/DsInput.cs
+DsFrame/DsTouch.cs
+DualScreen/DirectDisplayHost.cs
+DualScreen/DirectDisplayPresentation.cs
+DualScreen/IDirectDisplayContent.cs

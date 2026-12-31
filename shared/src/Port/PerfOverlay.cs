@@ -527,6 +527,13 @@ public class PerfOverlay : MonoBehaviour
     // runs (perf_log), logs the same to logcat (tag [PerfBreakdown]) so
     // trends can be pulled offline without watching the screen. Called once
     // per refresh tick (1 Hz).
+    static float RefreshRate(Resolution resolution) =>
+#if UNITY_2022_2_OR_NEWER
+        (float)resolution.refreshRateRatio.value;
+#else
+        resolution.refreshRate;
+#endif
+
     void AppendFrameBreakdown(StringBuilder sb)
     {
         // Prefer FrameTimingManager (gives GPU ms too) but it reports nothing on
@@ -537,12 +544,17 @@ public class PerfOverlay : MonoBehaviour
         try
         {
             count = FrameTimingManager.GetLatestTimings(1, _frameTimings);
+#if UNITY_2022_2_OR_NEWER
             if (count > 0)
             {
                 mainMs = _frameTimings[0].cpuMainThreadFrameTime;
                 rndMs = _frameTimings[0].cpuRenderThreadFrameTime;
                 gpuMs = _frameTimings[0].gpuFrameTime;
             }
+#else
+            if (count > 0) gpuMs = _frameTimings[0].gpuFrameTime;
+            count = 0;
+#endif
         }
         catch { }
 
@@ -851,7 +863,7 @@ public class PerfOverlay : MonoBehaviour
             // pct_at_cap is meaningful whatever the panel/cap is.
             int tf = Application.targetFrameRate;
             if (tf <= 0)
-                tf = (int)Mathf.Round((float)Screen.currentResolution.refreshRateRatio.value);
+                tf = (int)Mathf.Round(RefreshRate(Screen.currentResolution));
             if (tf <= 0) tf = 120;
             _targetMs = 1000f / tf;
 
@@ -884,7 +896,7 @@ public class PerfOverlay : MonoBehaviour
                     " | type=" + SystemInfo.graphicsDeviceType + " mt=" + SystemInfo.graphicsMultiThreaded);
         var res = Screen.currentResolution;
         c.WriteLine("# panel=" + res.width + "x" + res.height + "@" +
-                    ((float)res.refreshRateRatio.value).ToString("F0") + "Hz" +
+                    RefreshRate(res).ToString("F0") + "Hz" +
                     " render=" + Screen.width + "x" + Screen.height);
         c.WriteLine("# targetFps=" + targetFps + " vSyncCount=" + QualitySettings.vSyncCount +
                     " qualityLevel=" + QualitySettings.GetQualityLevel() +
