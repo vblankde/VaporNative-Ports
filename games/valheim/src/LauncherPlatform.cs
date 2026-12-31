@@ -1,6 +1,7 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.IO;
 using Splatform;
+using Steamworks;
 using UnityEngine;
 
 public sealed class LauncherPlatform : IDistributionPlatform
@@ -17,6 +18,8 @@ public sealed class LauncherPlatform : IDistributionPlatform
 
     public IPrivilegeProvider PrivilegeProvider { get; } = new AllPrivilegesGranted();
 
+    public IRelationsProvider RelationsProvider { get; private set; }
+
     public ISaveDataProvider SaveDataProvider { get; private set; }
 
     public IAchievementManager AchievementManager { get; private set; }
@@ -24,6 +27,7 @@ public sealed class LauncherPlatform : IDistributionPlatform
     public void InitializeAsync(PlatformConfiguration platformConfiguration, AsyncOperationCompletedHandler completedHandler)
     {
         LocalUser = new LauncherUser(new PlatformUserID(Platform, SteamNumber()));
+        RelationsProvider = new SteamFriendList(Platform);
         SaveDataProvider = new CloudFolder(Path.Combine(Application.persistentDataPath, "valheim"));
         if (SteamAchievements.Load()) AchievementManager = new SteamOnline();
         completedHandler(true);
@@ -46,7 +50,7 @@ public sealed class LauncherPlatform : IDistributionPlatform
     {
         public LauncherUser(PlatformUserID id) => PlatformUserID = id;
 
-        public string DisplayName => "Player";
+        public string DisplayName => SteamFriends.GetPersonaName();
 
         public PlatformUserID PlatformUserID { get; }
 

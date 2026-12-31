@@ -1,6 +1,6 @@
 {
   "id": "valheim",
-  "launcher": 7,
+  "launcher": 8,
   "runtimeStorageKey": "vh",
   "displayName": "Valheim",
   "artFocus": 0.5,
@@ -44,6 +44,7 @@
   "contentLayout": "CLASSIC_PLAYER",
   "contentFolder": "StreamingAssets/SoftRef",
   "largestVideo": 1920,
+  "multiplayer": true,
   "patchAssembly": "ValheimPatches.dll",
   "replacesSaveIo": false,
   "installSeconds": {
