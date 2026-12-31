@@ -8,12 +8,13 @@ Steam games ported to Android for the AYN Thor, played through the Vapor Native 
 
 | Game | Version | On the bottom screen |
 | :--- | :--- | :--- |
+| **Cat Mail Co.** | [0.1.0](games/cat-mail-co/CHANGELOG.md) | Nothing yet |
 | **DREDGE** | [0.1.0](games/dredge/CHANGELOG.md) | Map, cargo, pursuits, messages |
 | **Hollow Knight** | [1.0.0](games/hollow-knight/CHANGELOG.md) | Health and soul, map, inventory, charms, journal |
 | **Hollow Knight: Silksong** | [1.0.0](games/hollow-knight-silksong/CHANGELOG.md) | Health and silk, map, inventory, crest and tools, tasks, journal |
 | **Valheim** | [0.1.0](games/valheim/CHANGELOG.md) | Map, inventory |
 
-Hollow Knight and Silksong have Steam achievements, cloud saves and full controller support. DREDGE and Valheim are first tests, with cloud saves.
+Hollow Knight and Silksong have Steam achievements, cloud saves and full controller support. DREDGE and Valheim are first tests, with cloud saves. Cat Mail Co. is a first test without Steam.
 
 ## What you need
 
@@ -28,4 +29,4 @@ Built on [Dual Souls](https://github.com/Darkaxt/HollowKnightAndroid) by Darkaxt
 
 [Working on the ports](CONTRIBUTING.md) · [Credits](CREDITS.md) · [MIT licence](LICENSE)
 
-Not affiliated with Team Cherry, Black Salt Games, Iron Gate or Valve. Hollow Knight and Hollow Knight: Silksong are © Team Cherry. DREDGE is © Black Salt Games. Valheim is © Iron Gate.
+Not affiliated with Team Cherry, Black Salt Games, Iron Gate, Maracas Studio or Valve. Hollow Knight and Hollow Knight: Silksong are © Team Cherry. DREDGE is © Black Salt Games. Valheim is © Iron Gate. Cat Mail Co. is © Maracas Studio.

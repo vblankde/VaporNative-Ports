@@ -86,6 +86,19 @@ class PackTest(unittest.TestCase):
         self.write("games/new-game/libraries.json", '[{"url": "https://voice"}]')
         self.assertRaises(SystemExit, self.packed)
 
+    def test_a_library_can_do_without_java(self):
+        self.write("games/new-game/libraries.json", '[{"url": "https://voice", "archive": "voice.aar", "sha256": "1", "library": "libvoice.so"}]')
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertIn("libraries.json", archive.namelist())
+
+    def test_code_for_a_translated_game_is_packed_with_its_recipe(self):
+        self.write("games/new-game/code/own.cpp", "own")
+        self.assertRaises(SystemExit, self.packed)
+        self.write("games/new-game/code.json", "{}")
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual("own", archive.read("code/own.cpp").decode())
+            self.assertIn("code.json", archive.namelist())
+
     def test_a_port_without_an_exact_game_version_is_refused(self):
         for version in ('"currentGameVersion": "1.0"', '"steamManifest": "17"', '"currentGameVersion": "1.0", "steamManifest": "newest"'):
             self.write("games/new-game/port.json", self.port(version))

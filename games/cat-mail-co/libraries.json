@@ -1,0 +1,8 @@
+[
+  {
+    "url": "https://api.nuget.org/v3-flatcontainer/sqlitepclraw.lib.e_sqlite3.android/2.1.11/sqlitepclraw.lib.e_sqlite3.android.2.1.11.nupkg",
+    "archive": "lib/net6.0-android31.0/SQLitePCLRaw.lib.e_sqlite3.android.aar",
+    "sha256": "55fc3ff982a6501499732cd7236ab73de7071f9b4bf5468e603d5af00bd3ab26",
+    "library": "libe_sqlite3.so"
+  }
+]

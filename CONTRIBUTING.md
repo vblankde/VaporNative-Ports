@@ -7,6 +7,7 @@
 | `games/hollow-knight` | Hollow Knight's bottom screen and inventory touch |
 | `games/hollow-knight-silksong` | Silksong's bottom screen and inventory touch |
 | `games/valheim` | Valheim's connection to the launcher |
+| `games/cat-mail-co` | How Cat Mail Co.'s code is translated |
 | `shared` | What several games use: the bottom screen's frame, controller fixes, resolution, vibration and achievements |
 | `tests` | Tests for the code above |
 | `scripts` | Testing and packing |
@@ -22,6 +23,8 @@
 | `fixes` | The code those calls go to |
 | `src` | The code itself |
 | `shared.txt` | The files from `shared/src` this port needs, one on each line. Without it, a port gets all of them |
+| `code.json` | How the code of a game without readable code is translated |
+| `code` | C++ that takes the place of functions in that code |
 | `CHANGELOG.md` | Every version and what it changed |
 
 - **List every new entry point in `entrypoints.json`.** One that is missing there never runs, and nothing reports it.
@@ -30,7 +33,8 @@
 - `largestVideo` in `port.json` is the longest side a video may have, in pixels. Larger ones are made smaller during the install, because a device may not play them. This works for VP8 videos. Without it, all videos stay as they are.
 - Each setting in `settings.json` has an `id`, a `name`, its `choices` and the `default` one. Add `"companion": true` when it only does something with the companion on. The code reads the choice with `PortSettings.GetString("port.<id>")`.
 - Each fix in `fixes.json` has the `assembly` to change, the static method to `replace`, and the one in `fixes` to call `with`, both as `Namespace.Type.Method`. The arguments must match, and an `object` takes any class of the game. A generic call needs a generic method. The code in `fixes` can use Unity, but none of the game's types. A fix that finds no call to replace stops the install.
-- Each entry in `libraries.json` is an Android library that the game asks for and has only for PCs. `url` is a zip from its maker, `archive` the `.aar` in it, `sha256` the checksum of that `.aar` and `library` the file in it. `usedBy` is the game's assembly that calls it, and `startedBy` the content provider that starts it. It is downloaded during the install and never packed.
+- Each entry in `libraries.json` is an Android library that the game asks for and has only for PCs. `url` is a zip from its maker, `archive` the `.aar` in it, `sha256` the checksum of that `.aar` and `library` the file in it. `usedBy` is the game's assembly that calls it, and `startedBy` the content provider that starts it. Leave both out when the game finds the library by its name and it has no Java. It is downloaded during the install and never packed.
+- With a `code.json`, the game's own `GameAssembly.dll` is translated during the install, and the port needs no `patchAssembly`. `replaced` lists the functions that `code` brings itself, by their place in that file: `g_<place>` is the new one and `o_<place>` the original.
 - Never remove a field from `port.json`: older launchers still read it.
 
 ## What a port needs
