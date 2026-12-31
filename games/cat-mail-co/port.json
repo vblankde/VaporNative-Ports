@@ -1,0 +1,57 @@
+{
+  "id": "cat-mail-co",
+  "launcher": 11,
+  "runtimeStorageKey": "cm",
+  "displayName": "Cat Mail Co.",
+  "artFocus": 0.5,
+  "steamAppId": 4380490,
+  "steamDepotId": 4380491,
+  "steamManifest": "8418542706835813226",
+  "multiplayer": true,
+  "downloadBytes": 1030000000,
+  "packedBytes": 600000000,
+  "saves": {
+    "folder": "",
+    "synced": "GameSaves/[^/]+\\.bin",
+    "folders": "GameSaves",
+    "groups": [
+      {
+        "files": "GameSaves/((?:(?!_backup\\.bin).)+)(?:_backup)?\\.bin",
+        "main": "GameSaves/(?!.*_backup\\.bin)[^/]+\\.bin",
+        "whole": true
+      }
+    ],
+    "steamFolder": "%WinAppDataLocalLow%Maracas Studio/CatMailCo/",
+    "steamAccountFolder": false,
+    "steamMaximumFiles": 50
+  },
+  "unityVersion": "6000.3.23f1",
+  "unity": {
+    "unityVersion": "6000.3.23f1",
+    "editorUrl": "https://download.unity3d.com/download_unity/09d2ecc7fb28/LinuxEditorInstaller/Unity-6000.3.23f1.tar.xz",
+    "editorArchiveBytes": 4464456072,
+    "androidModuleUrl": "https://download.unity3d.com/download_unity/09d2ecc7fb28/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-6000.3.23f1.pkg",
+    "androidModuleSha256": "e4282d1c2a2b0db9c722c5004ca619662553c54211bd11b5c4c2d7312a5b2170",
+    "androidModuleBytes": 2105856137,
+    "editorRequiredSha256": {
+      "Editor/Data/il2cpp/build/deploy/il2cpp.dll": "42ec559308625824bed8b845d131b3465723aa200504c05d0b7c5eecd01d1627",
+      "Editor/Data/il2cpp/libil2cpp/il2cpp-config.h": "ff94b7cba13508e13654a5f6e5b3df9788ee0969f824c770f5d4267bc9d8fbe7",
+      "Editor/Data/MonoBleedingEdge/lib/mono/unityaot-linux/mscorlib.dll": "d918b99f60d4a40f73b10437625ce3eacbb4d833fef0b734b8c7c1d0fb598f4b"
+    }
+  },
+  "currentGameVersion": "CMC 1.01.03.1858",
+  "dataDirectoryName": "CatMailCo_Data",
+  "executableNames": [
+    "CatMailCo.exe"
+  ],
+  "contentLayout": "CLASSIC_PLAYER",
+  "replacesSaveIo": false,
+  "installSeconds": {
+    "download": 70,
+    "copy": 30,
+    "convert": 40,
+    "compile": 900,
+    "image": 10,
+    "content": 60
+  }
+}

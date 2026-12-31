@@ -51,6 +51,12 @@ class SavesTest(unittest.TestCase):
             "saves/dredge-save0.bin.bak", "backup-saves/dredge-save0.bin.bak_1", "dredge-settings.bin", "saves/dredge-save0.bin.part",
         ])
 
+    def test_cat_mail_cos_saves_go_with_their_backups(self):
+        self.check("cat-mail-co", {
+            "GameSaves/GameSave_20261231_213523_Cat-Mail-Co.bin": ("GameSave_20261231_213523_Cat-Mail-Co", True),
+            "GameSaves/GameSave_20261231_213523_Cat-Mail-Co_backup.bin": ("GameSave_20261231_213523_Cat-Mail-Co", False),
+        }, ["Settings.db", "GameSaves/old/GameSave_1.bin", "GameSaves/GameSave_1.bin.part"])
+
 
 if __name__ == "__main__":
     unittest.main()

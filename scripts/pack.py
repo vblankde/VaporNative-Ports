@@ -27,7 +27,7 @@ def shared_files(root, port):
 def files(root, port):
     packed = {"LICENSE": root / "LICENSE"}
     packed |= {path.name: path for path in port.glob("*.json")}
-    for folder in ("src", "fixes"):
+    for folder in ("src", "fixes", "code", "companion"):
         packed |= {path.relative_to(port).as_posix(): path for path in (port / folder).rglob("*") if path.is_file()}
     packed |= {f"src/shared/{name}": path for name, path in shared_files(root, port).items()}
     return dict(sorted(packed.items()))
@@ -70,8 +70,14 @@ def check_fixes(port):
 def check_libraries(port):
     path = port / "libraries.json"
     libraries = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
-    if any(set(library) != {"url", "archive", "sha256", "library", "usedBy", "startedBy"} for library in libraries):
-        raise SystemExit(f"{path}: every library needs url, archive, sha256, library, usedBy and startedBy.")
+    needed = {"url", "archive", "sha256", "library"}
+    if any(set(library) - {"usedBy", "startedBy"} != needed for library in libraries):
+        raise SystemExit(f"{path}: every library needs url, archive, sha256 and library.")
+
+
+def check_code(port):
+    if (port / "code").is_dir() and not (port / "code.json").is_file():
+        raise SystemExit(f"{port} has code that needs a code.json.")
 
 
 def changes(port):
@@ -88,6 +94,7 @@ def pack_all(root, output, tag):
         check_settings(port)
         check_fixes(port)
         check_libraries(port)
+        check_code(port)
         check_version(description)
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
