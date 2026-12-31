@@ -211,6 +211,8 @@ public class PerfOverlay : MonoBehaviour
     // wasteful (every Call<> crosses the JNI boundary).
     AndroidJavaObject _activity;
     AndroidJavaObject _batteryManager;
+    IntPtr _getIntProperty, _getLongProperty;
+    readonly jvalue[] _batteryProperty = new jvalue[1];
 
     GUIStyle _style;
     Texture2D _bgTexture;
@@ -277,6 +279,9 @@ public class PerfOverlay : MonoBehaviour
             _activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
             // Context.BATTERY_SERVICE = "batterymanager".
             _batteryManager = _activity.Call<AndroidJavaObject>("getSystemService", "batterymanager");
+            IntPtr type = _batteryManager.GetRawClass();
+            _getIntProperty = AndroidJNI.GetMethodID(type, "getIntProperty", "(I)I");
+            _getLongProperty = AndroidJNI.GetMethodID(type, "getLongProperty", "(I)J");
         }
         catch (Exception ex)
         {
@@ -340,8 +345,8 @@ public class PerfOverlay : MonoBehaviour
                 // BATTERY_PROPERTY_CAPACITY=4 (int %),
                 // BATTERY_PROPERTY_CURRENT_NOW=2 (long µA — negative
                 // while discharging on most OEMs, positive on a few).
-                s.BattLevel = _batteryManager.Call<int>("getIntProperty", 4);
-                s.CurrentUa = _batteryManager.Call<long>("getLongProperty", 2);
+                s.BattLevel = AndroidJNI.CallIntMethod(_batteryManager.GetRawObject(), _getIntProperty, BatteryProperty(4));
+                s.CurrentUa = AndroidJNI.CallLongMethod(_batteryManager.GetRawObject(), _getLongProperty, BatteryProperty(2));
                 s.VoltageV = ReadBatteryVoltageVolts();
                 s.PowerW = s.VoltageV > 0f ? (Math.Abs(s.CurrentUa) / 1e6f) * s.VoltageV : 0f;
             }
@@ -353,6 +358,12 @@ public class PerfOverlay : MonoBehaviour
         }
         if (_logToFile) s.BattTempC = ReadBatteryTempC();
         return s;
+    }
+
+    jvalue[] BatteryProperty(int id)
+    {
+        _batteryProperty[0].i = id;
+        return _batteryProperty;
     }
 
     // Built-in Profiler counters. StartNew never throws for an unknown name —
