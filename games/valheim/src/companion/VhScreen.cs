@@ -73,7 +73,13 @@ public sealed class VhScreen
 
     public static bool CanAct(InventoryGui inventory, Player player) =>
         !player.IsTeleporting() && !player.InCutscene() && !player.IsDead() && !Game.IsPaused() &&
+        (InventoryGui.IsVisible() || InventoryCouldOpen()) &&
         DsPrivate.Get<GameObject>(inventory, "m_dragGo") == null;
+
+    static bool InventoryCouldOpen() =>
+        (Chat.instance == null || !Chat.instance.HasFocus()) && !Console.IsVisible() && !Menu.IsVisible() &&
+        TextViewer.instance != null && !TextViewer.instance.IsVisible() && !GameCamera.InFreeFly() &&
+        !Minimap.IsOpen() && !Hud.InRadial() && !Hud.InBuildUi();
 
     void Touch(DsGesture gesture, Player player)
     {
