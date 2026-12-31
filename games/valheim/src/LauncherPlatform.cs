@@ -11,6 +11,8 @@ public sealed class LauncherPlatform : IDistributionPlatform
 
     public ILocalUser LocalUser { get; private set; }
 
+    public IHardwareInfoProvider HardwareInfoProvider { get; } = new Computer();
+
     public IUIProvider UIProvider { get; } = new NoUI();
 
     public IPrivilegeProvider PrivilegeProvider { get; } = new AllPrivilegesGranted();
@@ -33,6 +35,11 @@ public sealed class LauncherPlatform : IDistributionPlatform
     {
         var account = PortSettings.GetString("account", "");
         return account.Length > 0 ? account : Nobody;
+    }
+
+    sealed class Computer : IHardwareInfoProvider
+    {
+        public HardwareInfo HardwareInfo { get; } = new HardwareInfo { m_category = HardwareCategory.Computer };
     }
 
     sealed class LauncherUser : ILocalUser
