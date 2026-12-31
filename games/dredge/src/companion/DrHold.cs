@@ -8,7 +8,9 @@ public static class DrHold
 
     static bool IsFree(GameManager game) =>
         !game.GridManager.IsCurrentlyHoldingObject() && !game.GridManager.IsInRepairMode && !game.UI.IsHarvesting && !game.UI.IsShowingQuestGrid &&
-        !game.UI.IsInCutscene && !game.DialogueRunner.IsDialogueRunning;
+        !game.UI.IsInCutscene && !game.DialogueRunner.IsDialogueRunning && !game.IsPaused && TakesCargoInput(game.Input.GetActiveActionLayer());
+
+    static bool TakesCargoInput(ActionLayer layer) => layer == ActionLayer.BASE || layer == ActionLayer.DOCKED || layer == ActionLayer.UI_WINDOW;
 
     public static bool CanMove(SpatialItemInstance item) =>
         IsFree(GameManager.Instance) && Grid.spatialItems.Contains(item) && item.GetItemData<SpatialItemData>().GetCanBeMoved();
