@@ -1,6 +1,6 @@
 {
   "id": "dredge",
-  "launcher": 5,
+  "launcher": 6,
   "runtimeStorageKey": "dr",
   "displayName": "DREDGE",
   "artFocus": 0.5,
@@ -12,10 +12,14 @@
   "packedBytes": 700000000,
   "saves": {
     "folder": "dredge",
-    "synced": "(?!)",
-    "steamFolder": "",
+    "synced": "saves/[^/]+\\.bin",
+    "folders": "saves",
+    "groups": [
+      { "files": "saves/([^/]+)\\.bin", "main": "saves/[^/]+\\.bin", "whole": false }
+    ],
+    "steamFolder": "%WinAppDataLocalLow%Black Salt Games/DREDGE/",
     "steamAccountFolder": false,
-    "steamMaximumFiles": 100
+    "steamMaximumFiles": 10
   },
   "unityVersion": "2021.3.5f1",
   "unity": {

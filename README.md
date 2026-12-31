@@ -13,7 +13,7 @@ Steam games ported to Android for the AYN Thor, played through the Vapor Native 
 | **Hollow Knight: Silksong** | [1.0.0](games/hollow-knight-silksong/CHANGELOG.md) | Health and silk, map, inventory, crest and tools, tasks, journal |
 | **Valheim** | [0.1.0](games/valheim/CHANGELOG.md) | Map, inventory |
 
-Hollow Knight and Silksong have Steam achievements, cloud saves and full controller support. DREDGE and Valheim are first tests.
+Hollow Knight and Silksong have Steam achievements, cloud saves and full controller support. DREDGE and Valheim are first tests, with cloud saves.
 
 ## What you need
 
