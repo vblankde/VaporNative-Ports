@@ -6,6 +6,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace VaporNative.DualScreen
@@ -58,6 +59,12 @@ namespace VaporNative.DualScreen
         int _availabilityRevision;
         float _nextSweep;
         Camera[] _camBuf;
+        const int SettlingFrames = 2, MostPanelPictures = 8;
+        readonly DrawOnChange _drawing = new DrawOnChange(SettlingFrames);
+        readonly DrawOnChange _copying = new DrawOnChange(SettlingFrames + MostPanelPictures);
+        RenderTexture _picture;
+        Camera _copyCamera;
+        CommandBuffer _copy;
 
         public DirectDisplayPresentation(
             Transform parent,
@@ -393,7 +400,7 @@ namespace VaporNative.DualScreen
 
         bool IsOwnedCamera(Camera camera)
         {
-            return camera == Camera || camera == OverlayCamera || IsPrivateCamera(camera);
+            return camera == Camera || camera == OverlayCamera || camera == _copyCamera || IsPrivateCamera(camera);
         }
 
         // Off-screen cameras that render the private layers into a texture
@@ -421,11 +428,65 @@ namespace VaporNative.DualScreen
         public void SetVisible(bool visible)
         {
             if (Camera != null && Camera.enabled != visible) Camera.enabled = visible;
+            if (_copyCamera != null) _copyCamera.enabled = visible;
             if (OverlayCamera != null && OverlayCamera.enabled != visible)
                 OverlayCamera.enabled = visible;
             if (Canvas != null && Canvas.enabled != visible) Canvas.enabled = visible;
             if (OverlayCanvas != null && OverlayCanvas.enabled != visible)
                 OverlayCanvas.enabled = visible;
+        }
+
+        /// <summary>
+        /// Draws the content into a kept picture, which a second camera copies
+        /// to the panel. Unity shows a panel's few pictures in turn on every
+        /// frame, so a change is copied often enough to reach all of them.
+        /// </summary>
+        public void KeepPicture()
+        {
+            if (_disposed || Camera == null) return;
+            if (_picture != null && _picture.width == Width && _picture.height == Height) return;
+            ReleasePicture();
+            _picture = new RenderTexture(Width, Height, 0) { name = "DirectDisplayPicture" };
+            Camera.targetTexture = _picture;
+            var copyGo = new GameObject("DirectDisplayCopy");
+            copyGo.transform.SetParent(_parent, false);
+            _copyCamera = copyGo.AddComponent<Camera>();
+            _copyCamera.targetDisplay = DisplayIndex;
+            _copyCamera.clearFlags = CameraClearFlags.Nothing;
+            _copyCamera.cullingMask = 0;
+            _copyCamera.allowHDR = false;
+            _copyCamera.allowMSAA = false;
+            _copyCamera.useOcclusionCulling = false;
+            _copyCamera.depth = Camera.depth + 1f;
+            _copy = new CommandBuffer { name = "DirectDisplayCopy" };
+            _copy.Blit(_picture, BuiltinRenderTextureType.CameraTarget);
+            _copyCamera.AddCommandBuffer(CameraEvent.AfterEverything, _copy);
+            _drawing.Changed();
+            _copying.Changed();
+        }
+
+        void ReleasePicture()
+        {
+            if (Camera != null) Camera.targetTexture = null;
+            if (_copyCamera != null) UnityEngine.Object.Destroy(_copyCamera.gameObject);
+            if (_copy != null) _copy.Release();
+            if (_picture != null) UnityEngine.Object.Destroy(_picture);
+            _copyCamera = null;
+            _copy = null;
+            _picture = null;
+        }
+
+        /// <summary>Call on every frame after KeepPicture to draw only what changed.</summary>
+        public void DrawWhenChanged(bool changed)
+        {
+            if (_disposed || !Ready || _picture == null) return;
+            if (changed || !_picture.IsCreated())
+            {
+                _drawing.Changed();
+                _copying.Changed();
+            }
+            Camera.enabled = _drawing.Next();
+            _copyCamera.enabled = _copying.Next();
         }
 
         public void MarkUnavailable()
@@ -456,6 +517,7 @@ namespace VaporNative.DualScreen
                 PanelH = 0;
                 UiCamera = null;
             }
+            ReleasePicture();
             if (OverlayCanvas != null) UnityEngine.Object.Destroy(OverlayCanvas.gameObject);
             if (Canvas != null) UnityEngine.Object.Destroy(Canvas.gameObject);
             if (OverlayCamera != null) UnityEngine.Object.Destroy(OverlayCamera.gameObject);

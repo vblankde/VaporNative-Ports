@@ -25,7 +25,12 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
     static void Apply()
     {
         bool wanted = PortSettings.GetBool(Setting);
-        if (_instance != null) _instance._host.SetEnabled(wanted);
+        if (_instance != null)
+        {
+            _instance._host.SetEnabled(wanted);
+            if (!wanted) _instance.DropScreen();
+            _instance.enabled = wanted;
+        }
         if (!wanted || _instance != null) return;
         var holder = new GameObject("VhCompanion");
         DontDestroyOnLoad(holder);
@@ -36,6 +41,7 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
 
     void Awake()
     {
+        DsTouch.RestInterval = 0.05f;
         _presentation = new DirectDisplayPresentation(
             transform, DisplayIndex, ContentLayer, OverlayLayer, 1240, 1080, (key, fallback) => fallback,
             DsTouch.Begin, () => DsTouch.Ready, () => DsTouch.SurfaceSize, DsTouch.Stop);
@@ -54,6 +60,7 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
         if (Connected && _presentation.Ready)
         {
             _presentation.OverlayCamera.gameObject.SetActive(false);
+            _presentation.KeepPicture();
             _host.SetPresentationReady(true, _presentation.Width, _presentation.Height);
         }
         else _host.SetPresentationReady(false);
@@ -76,12 +83,15 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
         if (_screen == null && inventory != null && minimap != null && Player.m_localPlayer != null)
             _screen = new VhScreen(_presentation.Root, ContentLayer, inventory, minimap);
         if (_screen != null) _screen.Update(Player.m_localPlayer);
+        _presentation.DrawWhenChanged(VhParts.TakeChanged());
     }
 
     void DropScreen()
     {
-        if (_screen != null) _screen.Dispose();
+        if (_screen == null) return;
+        _screen.Dispose();
         _screen = null;
+        VhParts.Changed();
     }
 
     void DisplaysChanged()
@@ -103,7 +113,11 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
         else if (!DsTouch.Begin()) throw new InvalidOperationException("The bottom screen's touches could not be captured");
     }
 
-    public void SetTransportActive(bool active) => _active = active;
+    public void SetTransportActive(bool active)
+    {
+        _active = active;
+        VhParts.Changed();
+    }
 
     public void OnPanelGeometry(float width, float height) => DropScreen();
 

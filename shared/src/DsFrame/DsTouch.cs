@@ -20,7 +20,12 @@ public static class DsTouch
     const int Header = 4, Stride = 5;
     static AndroidJavaObject _activity;
     static double[] _batch = Array.Empty<double>();
-    static int _frame = -1;
+    static int _frame = -1, _length;
+    static float _nextPoll, _busyUntil;
+
+    /// <summary>How long to wait between looks while nobody touches the screen. 0 looks on every frame.</summary>
+    public static float RestInterval { get; set; }
+    const float BusyFor = 0.5f;
 
     public static bool Ready
     {
@@ -73,6 +78,7 @@ public static class DsTouch
             _activity = null;
         }
         _frame = -1;
+        _length = 0;
         _batch = Array.Empty<double>();
     }
 
@@ -80,11 +86,20 @@ public static class DsTouch
     {
         if (_activity == null || _frame == Time.frameCount) return;
         _frame = Time.frameCount;
+        float now = Time.unscaledTime;
+        if (now >= _busyUntil && now < _nextPoll && _batch.Length >= Header)
+        {
+            _length = Header;
+            return;
+        }
+        _nextPoll = now + RestInterval;
         try
         {
             _batch = _activity.Call<double[]>("pollSecondaryDisplayTouches");
             if (_batch == null || _batch.Length < Header || (_batch.Length - Header) % Stride != 0)
                 throw new InvalidOperationException("Invalid secondary touch batch");
+            _length = _batch.Length;
+            if (_length > Header) _busyUntil = now + BusyFor;
         }
         catch (Exception e)
         {
@@ -97,7 +112,7 @@ public static class DsTouch
     {
         into.Clear();
         if (!Ready) return;
-        for (int i = Header; i < _batch.Length; i += Stride)
+        for (int i = Header; i < _length; i += Stride)
         {
             into.Add(new Point
             {

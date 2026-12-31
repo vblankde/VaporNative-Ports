@@ -10,3 +10,6 @@ DsFrame/DsTouch.cs
 DualScreen/DirectDisplayHost.cs
 DualScreen/DirectDisplayPresentation.cs
 DualScreen/IDirectDisplayContent.cs
+DsFrame/ChangeCheck.cs
+DsFrame/ListScroll.cs
+DualScreen/DrawOnChange.cs

@@ -13,6 +13,17 @@ public static class VhParts
         typeof(InventoryElement), typeof(UITooltip), typeof(GuiBar),
     };
 
+    static bool _changed = true;
+
+    public static void Changed() => _changed = true;
+
+    public static bool TakeChanged()
+    {
+        bool changed = _changed;
+        _changed = false;
+        return changed;
+    }
+
     public static RectTransform Copy(Component original, Transform holder, params string[] without)
     {
         var copy = (RectTransform)UnityEngine.Object.Instantiate(original.gameObject, holder).transform;
@@ -76,7 +87,65 @@ public static class VhParts
 
     public static void Say(TMP_Text text, string words)
     {
-        if (text.text != words) text.text = words;
+        if (text.text == words) return;
+        text.text = words;
+        Changed();
+    }
+
+    public static void Show(GameObject part, bool shown)
+    {
+        if (part.activeSelf == shown) return;
+        part.SetActive(shown);
+        Changed();
+    }
+
+    public static void Face(Image image, Sprite sprite)
+    {
+        if (image.sprite == sprite) return;
+        image.sprite = sprite;
+        Changed();
+    }
+
+    public static void Tint(Graphic graphic, Color colour)
+    {
+        if (graphic.color == colour) return;
+        graphic.color = colour;
+        Changed();
+    }
+
+    public static void Enable(Selectable control, bool enabled)
+    {
+        if (control.interactable == enabled) return;
+        control.interactable = enabled;
+        Changed();
+    }
+
+    public static bool Flash => Mathf.Sin(Time.time * 10f) > 0f;
+
+    public static Image Picture(string name, Transform parent, Rect place)
+    {
+        var image = Box(name, parent, place).gameObject.AddComponent<Image>();
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    public static Image Shade(Image original, Transform parent, Rect place)
+    {
+        var shade = Box("Shade", parent, place).gameObject.AddComponent<Image>();
+        shade.sprite = original.sprite;
+        shade.type = original.type;
+        shade.color = original.color;
+        shade.material = original.material;
+        shade.raycastTarget = false;
+        return shade;
+    }
+
+    public static RectTransform Scaled(RectTransform part, Vector2 at, float scale)
+    {
+        Place(part, new Rect(at, part.rect.size));
+        part.localScale = Vector3.one * scale;
+        return part;
     }
 
     public static void SameSize(TMP_Text one, TMP_Text other)
