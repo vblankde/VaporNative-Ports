@@ -67,6 +67,13 @@ def check_fixes(port):
         raise SystemExit(f"{port} needs both fixes.json and the code in fixes, or neither.")
 
 
+def check_libraries(port):
+    path = port / "libraries.json"
+    libraries = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+    if any(set(library) != {"url", "archive", "sha256", "library", "usedBy", "startedBy"} for library in libraries):
+        raise SystemExit(f"{path}: every library needs url, archive, sha256, library, usedBy and startedBy.")
+
+
 def changes(port):
     sections = re.split(r"^## (.+)$", (port / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
     return [(version.strip(), text.strip()) for version, text in zip(sections[::2], sections[1::2])]
@@ -80,6 +87,7 @@ def pack_all(root, output, tag):
         port = description.parent
         check_settings(port)
         check_fixes(port)
+        check_libraries(port)
         check_version(description)
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]

@@ -1,14 +1,9 @@
 [
   {"assembly": "SoftReferenceableAssets.dll", "replace": "UnityEngine.Application.get_streamingAssetsPath", "with": "GameFiles.Folder"},
   {"assembly": "assembly_utils.dll", "replace": "FileHelpers.GetFreeSpaceLinuxAndMacOS", "with": "GameFiles.FreeSpace"},
-  {"assembly": "assembly_utils.dll", "replace": "Steamworks.SteamUtils.IsSteamRunningOnSteamDeck", "with": "SteamClient.IsSteamDeck"},
-  {"assembly": "gui_framework.dll", "replace": "Steamworks.SteamUtils.IsSteamInBigPictureMode", "with": "SteamClient.IsBigPicture"},
   {"assembly": "assembly_valheim.dll", "replace": "UnityEngine.Application.get_platform", "with": "GameFiles.Platform"},
   {"assembly": "assembly_valheim.dll", "replace": "ZInput.OnGUI", "with": "KeyEvents.Ignore"},
-  {"assembly": "assembly_valheim.dll", "replace": "Steamworks.SteamFriends.GetPersonaName", "with": "SteamClient.PersonaName"},
-  {"assembly": "assembly_valheim.dll", "replace": "Steamworks.SteamApps.GetDLCCount", "with": "SteamClient.DlcCount"},
+  {"assembly": "assembly_valheim.dll", "replace": "Steamworks.SteamClient.SetWarningMessageHook", "with": "SteamClient.IgnoreWarnings"},
   {"assembly": "Splatform.Steam.dll", "replace": "Splatform.PlatformManager.SetDistributionPlatform", "with": "SteamClient.KeepOurPlatform"},
-  {"assembly": "com.rlabrecque.steamworks.net.dll", "replace": "Steamworks.InteropHelp.TestIfAvailableClient", "with": "SteamClient.Available"},
-  {"assembly": "com.rlabrecque.steamworks.net.dll", "replace": "Steamworks.NativeMethods.ISteamUser_GetSteamID", "with": "SteamClient.SteamId"},
   {"assembly": "com.rlabrecque.steamworks.net.dll", "replace": "System.Runtime.InteropServices.Marshal.StructureToPtr", "with": "SteamClient.KeepNothing"}
 ]

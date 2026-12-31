@@ -1,31 +1,28 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
+using System;
 using Splatform;
 using UnityEngine;
 
 public static class ValheimStart
 {
-    const uint SteamNumber = 892970;
+    const string SteamNumber = "892970";
 
     static void Bootstrap()
     {
         PlatformManager.SetDistributionPlatform(new LauncherPlatform());
         TurnOffPlayFab();
-        StandInForSteam();
+        StartSteam();
+        ServerAnswers.Watch();
         VideoEnd.Watch();
         TextBoxKeyboard.Watch();
     }
 
     static void TurnOffPlayFab() => PlayerPrefs.SetInt("ShouldTryAutoLogin", 0);
 
-    static void StandInForSteam()
+    static void StartSteam()
     {
-        var holder = new GameObject("SteamManager");
-        holder.SetActive(false);
-        Object.DontDestroyOnLoad(holder);
-        var steam = holder.AddComponent<SteamManager>();
-        SteamManager.APP_ID = SteamNumber;
-        DsPrivate.Set(steam, "m_bInitialized", true);
-        DsPrivate.SetStatic(typeof(SteamManager), "s_instance", steam);
+        Environment.SetEnvironmentVariable("SteamAppId", SteamNumber);
+        SteamManager.Initialize();
     }
 }
 #endif

@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 import zipfile
@@ -49,6 +50,14 @@ class PackTest(unittest.TestCase):
         self.write("games/new-game/shared.txt", "Port/Missing.cs\n")
         self.assertRaises(SystemExit, self.packed)
 
+    def test_every_start_method_of_a_game_is_packed_with_it(self):
+        root = SCRIPT.parents[1]
+        for entries in root.glob("games/*/entrypoints.json"):
+            code = "\n".join(path.read_text() for name, path in pack.files(root, entries.parent).items() if name.endswith(".cs"))
+            for entry in json.loads(entries.read_text())["entryPoints"]:
+                with self.subTest(game=entries.parent.name, start=entry["className"]):
+                    self.assertIsNotNone(re.search(rf"\bclass {re.escape(entry['className'])}\b", code), "not packed")
+
     def test_settings_are_checked_and_packed(self):
         setting = '{"id": "health", "name": "Health", "default": "top", "choices": [{"value": "%s", "name": "Top"}]}'
         self.write("games/new-game/settings.json", f"[{setting % 'top'}]")
@@ -67,6 +76,14 @@ class PackTest(unittest.TestCase):
             self.assertEqual("fix", archive.read("fixes/Fix.cs").decode())
             self.assertEqual(fix, archive.read("fixes.json").decode())
         self.write("games/new-game/fixes.json", '[{"assembly": "Game.dll"}]')
+        self.assertRaises(SystemExit, self.packed)
+
+    def test_libraries_are_checked_and_packed(self):
+        library = '[{"url": "https://voice", "archive": "voice.aar", "sha256": "1", "library": "libvoice.so", "usedBy": "Voice.dll", "startedBy": "Voice"}]'
+        self.write("games/new-game/libraries.json", library)
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual(library, archive.read("libraries.json").decode())
+        self.write("games/new-game/libraries.json", '[{"url": "https://voice"}]')
         self.assertRaises(SystemExit, self.packed)
 
     def test_a_port_without_an_exact_game_version_is_refused(self):
