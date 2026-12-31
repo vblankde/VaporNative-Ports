@@ -59,6 +59,7 @@ namespace VaporNative.DualScreen
         int _availabilityRevision;
         float _nextSweep;
         Camera[] _camBuf;
+        const float LongestConnect = 1f;
         const int SettlingFrames = 2, MostPanelPictures = 8;
         readonly DrawOnChange _drawing = new DrawOnChange(SettlingFrames);
         readonly DrawOnChange _copying = new DrawOnChange(SettlingFrames + MostPanelPictures);
@@ -151,12 +152,11 @@ namespace VaporNative.DualScreen
                     yield break;
                 }
 
-                // Activate is asynchronous and exposes no usable readiness
-                // signal on the proven Android target. This settle interval is
-                // required before drawing and must not be turned into a timeout.
+                // Activate is asynchronous. This settle interval is required
+                // before drawing and must not be turned into a timeout. It only
+                // counts time the game runs, not time spent in the menu.
                 float settle = PositiveConfigInt("settle_ms", 1500) / 1000f;
-                float until = Time.realtimeSinceStartup + settle;
-                while (Time.realtimeSinceStartup < until) yield return null;
+                for (float settled = 0f; settled < settle; settled += RunningTime()) yield return null;
 
                 // Teardown can run while activation is settling. Never touch a
                 // refreshed display or rebuild this presentation after release.
@@ -202,7 +202,7 @@ namespace VaporNative.DualScreen
                     {
                         if (_disposed || availabilityRevision != _availabilityRevision)
                             yield break;
-                        waited += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                        waited += RunningTime();
                         if (waited > 5f)
                         {
                             MarkUnavailable();
@@ -221,6 +221,18 @@ namespace VaporNative.DualScreen
                         Debug.LogError("[DualScreen] secondary surface reported invalid geometry");
                         yield break;
                     }
+                    // Unity reports a rendering size once it can draw into the
+                    // surface. Copying to the panel before that crashes it.
+                    float connecting = 0f;
+                    while (!CanDrawTo(DisplayIndex) && connecting < LongestConnect)
+                    {
+                        if (_disposed || availabilityRevision != _availabilityRevision)
+                            yield break;
+                        connecting += RunningTime();
+                        yield return null;
+                    }
+                    if (!CanDrawTo(DisplayIndex))
+                        Debug.LogWarning("[DualScreen] Unity reports no rendering size for the display");
                     Width = (int)surface.x;
                     Height = (int)surface.y;
                     ApplyPanelGeometry();
@@ -242,7 +254,15 @@ namespace VaporNative.DualScreen
             }
         }
 
-        // renderingWidth/Height are 0x0 on the proven Android target. Prefer
+        static float RunningTime() => Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+
+        static bool CanDrawTo(int index)
+        {
+            var displays = Display.displays;
+            return displays.Length > index && displays[index].renderingWidth > 0 && displays[index].renderingHeight > 0;
+        }
+
+        // renderingWidth/Height are 0x0 until Unity draws into the panel. Prefer
         // system geometry, then rendering geometry, then the injected fallback.
         void MeasurePanel(Display display)
         {

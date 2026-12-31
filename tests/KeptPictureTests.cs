@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using SsShellContracts;
 using SsShellContracts.Engine;
@@ -19,6 +20,68 @@ public sealed class KeptPictureTests
     static void Run(IEnumerator steps)
     {
         while (steps.MoveNext()) Time.realtimeSinceStartup += Time.unscaledDeltaTime;
+    }
+
+    static DirectDisplayPresentation WithSurface(Func<bool> surfaceReady) => new DirectDisplayPresentation(
+        new GameObject("Holder").transform, 1, 3, 6, 1240, 1080, (_, fallback) => fallback,
+        () => true, surfaceReady, () => new Vector2(1240, 1080), () => { });
+
+    static int Frames(IEnumerator steps, int most)
+    {
+        int frames = 0;
+        while (frames < most && steps.MoveNext()) frames++;
+        return frames;
+    }
+
+    [Fact]
+    public void Nothing_is_copied_to_the_panel_before_unity_can_draw_into_it()
+    {
+        var panel = Display.displays[1];
+        var presentation = WithSurface(() => true);
+        try
+        {
+            var steps = presentation.Bringup();
+            Frames(steps, 120);
+            Assert.False(presentation.Ready);
+
+            panel.renderingWidth = 1240;
+            panel.renderingHeight = 1080;
+            Frames(steps, 2);
+            Assert.True(presentation.Ready);
+        }
+        finally
+        {
+            panel.renderingWidth = panel.renderingHeight = 0;
+            presentation.Dispose();
+        }
+    }
+
+    [Fact]
+    public void A_panel_without_a_reported_size_still_comes_up()
+    {
+        var presentation = WithSurface(() => true);
+        Frames(presentation.Bringup(), 1000);
+        Assert.True(presentation.Ready);
+        presentation.Dispose();
+    }
+
+    [Fact]
+    public void Time_in_the_menu_does_not_count_as_settling()
+    {
+        var presentation = new DirectDisplayPresentation(
+            new GameObject("Holder").transform, 1, 3, 6, 1240, 1080, (_, fallback) => fallback);
+        var steps = presentation.Bringup();
+        Frames(steps, 10);
+        float frame = Time.unscaledDeltaTime;
+        Time.realtimeSinceStartup += 5f;
+        Time.unscaledDeltaTime = 5f;
+        Frames(steps, 1);
+        Time.unscaledDeltaTime = frame;
+        Frames(steps, 10);
+        Assert.False(presentation.Ready);
+        Frames(steps, 1000);
+        Assert.True(presentation.Ready);
+        presentation.Dispose();
     }
 
     [Fact]
