@@ -1,43 +1,46 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class VhScreen
 {
-    const float Interval = 0.1f, TabsHeight = 92f;
+    const float TabsHeight = 92f, TabWidth = 230f, TabGap = 14f;
+    static readonly string[] Titles = { "$settings_map", "$settings_inventory", "$hud_crafting", "$inventory_skills", "$inventory_texts" };
+
+    const int Map = 0, Bag = 1;
 
     readonly InventoryGui _inventory;
     readonly Minimap _minimap;
-    readonly RectTransform _root, _mapTab, _inventoryTab;
-    readonly VhMapPage _mapPage;
-    readonly VhInventoryPage _inventoryPage;
+    readonly int _layer;
+    readonly RectTransform _canvas, _root;
+    readonly RectTransform[] _tabs = new RectTransform[Titles.Length];
+    readonly VhPage[] _pages = new VhPage[Titles.Length];
     readonly DsInput _input = new DsInput();
 
-    bool _onMap = true, _touchBelowTabs;
+    int _open;
+    bool _touchBelowTabs;
     float _next;
 
     public VhScreen(RectTransform canvas, int layer, InventoryGui inventory, Minimap minimap)
     {
         _inventory = inventory;
         _minimap = minimap;
-        var workshop = new GameObject("Workshop").AddComponent<RectTransform>();
-        workshop.gameObject.SetActive(false);
-        workshop.SetParent(canvas, false);
-        Vector2 size = canvas.rect.size;
-        _root = VhParts.Box("Valheim", workshop, new Rect(Vector2.zero, size));
-        var page = new Rect(0f, TabsHeight, size.x, size.y - TabsHeight);
-        _mapPage = new VhMapPage(minimap, _root, page, inventory.m_tabCraft, layer);
-        _inventoryPage = new VhInventoryPage(inventory, _root, page, workshop, layer);
-        var tabs = VhParts.Box("Tabs", _root, new Rect(0f, 0f, size.x, TabsHeight)).gameObject.AddComponent<Image>();
-        tabs.color = Color.black;
-        tabs.raycastTarget = false;
-        _mapTab = Button(inventory.m_tabCraft, tabs.transform, new Rect(17f, 14f, 230f, 62f), "$settings_map");
-        _inventoryTab = Button(inventory.m_tabCraft, tabs.transform, new Rect(261f, 14f, 230f, 62f), "$settings_inventory");
-        VhParts.OnLayer(_root, layer);
-        _root.SetParent(canvas, false);
-        Object.Destroy(workshop.gameObject);
-        Open(_onMap);
+        _layer = layer;
+        _canvas = canvas;
+        _root = VhParts.Box("Valheim", canvas, new Rect(Vector2.zero, canvas.rect.size));
+        Aside(workshop =>
+        {
+            var tabs = VhParts.Box("Tabs", workshop, new Rect(0f, 0f, _root.rect.width, TabsHeight));
+            var back = tabs.gameObject.AddComponent<Image>();
+            back.color = Color.black;
+            back.raycastTarget = false;
+            for (int i = 0; i < Titles.Length; i++)
+                _tabs[i] = Button(inventory.m_tabCraft, tabs, new Rect(17f + i * (TabWidth + TabGap), 14f, TabWidth, 62f), Titles[i]);
+            return tabs;
+        });
+        Open(Game.m_noMap ? Bag : Map);
     }
 
     public bool BelongsTo(InventoryGui inventory, Minimap minimap) =>
@@ -46,52 +49,78 @@ public sealed class VhScreen
     public void Update(Player player)
     {
         bool shown = player != null && !player.IsDead();
-        if (_root.gameObject.activeSelf != shown) _root.gameObject.SetActive(shown);
+        VhParts.Show(_root.gameObject, shown);
         _input.Poll();
         if (!shown) return;
-        if (Game.m_noMap == _mapTab.gameObject.activeSelf)
+        if (Game.m_noMap == _tabs[Map].gameObject.activeSelf)
         {
-            _mapTab.gameObject.SetActive(!Game.m_noMap);
-            Open(!Game.m_noMap && _onMap);
+            VhParts.Show(_tabs[Map].gameObject, !Game.m_noMap);
+            if (_open == Map) Open(Bag);
         }
         foreach (var gesture in _input.Gestures) Touch(gesture, player);
+        _pages[_open].Step(Time.unscaledDeltaTime);
         if (_input.Gestures.Count == 0 && Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + Interval;
-        if (_onMap) _mapPage.Refresh(player);
-        else _inventoryPage.Refresh(player);
+        _next = Time.unscaledTime + _pages[_open].Interval;
+        _pages[_open].Refresh(player);
     }
 
     public void Dispose()
     {
-        _mapPage.Dispose();
-        if (_root != null) Object.Destroy(_root.gameObject);
+        foreach (var page in _pages)
+            if (page != null) page.Dispose();
+        if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
     }
+
+    public static bool CanAct(InventoryGui inventory, Player player) =>
+        !player.IsTeleporting() && !player.InCutscene() && !player.IsDead() && !Game.IsPaused() &&
+        DsPrivate.Get<GameObject>(inventory, "m_dragGo") == null;
 
     void Touch(DsGesture gesture, Player player)
     {
         Vector2 point = gesture.Position + _root.rect.min;
         if (gesture.Type == DsGestureType.Down) _touchBelowTabs = point.y < _root.rect.yMax - TabsHeight;
-        if (gesture.Type == DsGestureType.Tap && !_touchBelowTabs)
-        {
-            if (VhParts.Contains(_mapTab, _root, point)) Open(true);
-            if (VhParts.Contains(_inventoryTab, _root, point)) Open(false);
-        }
-        if (!_touchBelowTabs) return;
-        if (_onMap) _mapPage.Touch(gesture, point);
-        else _inventoryPage.Touch(gesture, point, player);
+        if (_touchBelowTabs) _pages[_open].Touch(gesture, point, player);
+        else if (gesture.Type == DsGestureType.Tap)
+            for (int i = 0; i < _tabs.Length; i++)
+                if (i != _open && VhParts.Contains(_tabs[i], _root, point)) { Open(i); return; }
     }
 
-    void Open(bool map)
+    void Open(int page)
     {
-        _onMap = map;
+        if (_pages[_open] != null) _pages[_open].Show(false);
+        _open = page;
         _next = 0f;
-        _mapPage.Show(map);
-        _inventoryPage.Show(!map);
-        Select(_mapTab, map);
-        Select(_inventoryTab, !map);
+        if (_pages[page] == null) Aside(workshop => Build(page, workshop));
+        _pages[page].Show(true);
+        for (int i = 0; i < _tabs.Length; i++) VhParts.Enable(_tabs[i].GetComponent<Button>(), i != page);
+        VhParts.Changed();
     }
 
-    static void Select(RectTransform tab, bool selected) => tab.GetComponent<Button>().interactable = !selected;
+    Transform Build(int page, Transform workshop)
+    {
+        var holder = VhParts.Box("Page", workshop, new Rect(Vector2.zero, _root.rect.size));
+        var place = new Rect(0f, TabsHeight, _root.rect.width, _root.rect.height - TabsHeight);
+        switch (page)
+        {
+            case Map: _pages[page] = new VhMapPage(_minimap, holder, place, _inventory.m_tabCraft, _layer); break;
+            case Bag: _pages[page] = new VhInventoryPage(_inventory, holder, place, workshop, _layer); break;
+            case 2: _pages[page] = new VhCraftingPage(_inventory, holder, place, _layer); break;
+            case 3: _pages[page] = new VhSkillsPage(_inventory, holder, place, _layer); break;
+            default: _pages[page] = new VhTextsPage(_inventory, holder, place, _layer); break;
+        }
+        return holder;
+    }
+
+    void Aside(Func<Transform, Transform> build)
+    {
+        var workshop = new GameObject("Workshop").AddComponent<RectTransform>();
+        workshop.gameObject.SetActive(false);
+        workshop.SetParent(_canvas, false);
+        var built = build(workshop);
+        VhParts.OnLayer(built, _layer);
+        built.SetParent(_root, false);
+        UnityEngine.Object.Destroy(workshop.gameObject);
+    }
 
     public static RectTransform Button(Component original, Transform parent, Rect place, string words)
     {

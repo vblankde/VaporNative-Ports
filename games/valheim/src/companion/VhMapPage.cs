@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public sealed class VhMapPage
+public sealed class VhMapPage : VhPage
 {
     sealed class Marker
     {
@@ -20,7 +20,7 @@ public sealed class VhMapPage
 
     readonly Minimap _game;
     readonly Transform _root;
-    readonly RectTransform _area, _pins, _player, _ship, _centre;
+    readonly RectTransform _pins, _player, _ship, _centre;
     readonly RawImage _map;
     readonly Material _paint, _gamePaint;
     readonly TMP_Text _biome;
@@ -30,33 +30,31 @@ public sealed class VhMapPage
     readonly MapView _view;
     Vector2 _pressedAt;
     bool _dragging;
+    ChangeCheck _check;
 
-    public VhMapPage(Minimap game, Transform root, Rect place, Component button, int layer)
+    public VhMapPage(Minimap game, Transform root, Rect place, Component button, int layer) : base("Map", root, place)
     {
         _game = game;
         _root = root;
         _layer = layer;
-        _area = VhParts.Box("Map", root, place);
         _view = new MapView(game.m_minZoom, game.m_maxZoom, game.LargeZoom) { Aspect = place.width / place.height };
         _gamePaint = game.m_mapImageLarge.material;
         _paint = new Material(_gamePaint);
-        _map = VhParts.Box("Land", _area, new Rect(Vector2.zero, place.size)).gameObject.AddComponent<RawImage>();
+        _map = VhParts.Box("Land", Page, new Rect(Vector2.zero, place.size)).gameObject.AddComponent<RawImage>();
         _map.texture = game.m_mapImageLarge.texture;
         _map.material = _paint;
         _map.raycastTarget = false;
-        _pins = VhParts.Box("Pins", _area, new Rect(Vector2.zero, place.size));
+        _pins = VhParts.Box("Pins", Page, new Rect(Vector2.zero, place.size));
         _nameOriginal = DsPrivate.Get<GameObject>(game, "m_pinNamePrefab");
-        _ship = Pinned(VhParts.Copy(game.m_largeShipMarker, _area));
-        _player = Pinned(VhParts.Copy(game.m_largeMarker, _area));
-        _biome = VhParts.Words(game.m_biomeNameLarge, _area, new Rect(place.width - 624f, 12f, 600f, 48f), 36f, TextAlignmentOptions.Right);
-        _centre = VhScreen.Button(button, _area, new Rect(place.width - 250f, place.height - 78f, 230f, 62f), "$hud_snappoint_center");
+        _ship = Pinned(VhParts.Copy(game.m_largeShipMarker, Page));
+        _player = Pinned(VhParts.Copy(game.m_largeMarker, Page));
+        _biome = VhParts.Words(game.m_biomeNameLarge, Page, new Rect(place.width - 624f, 12f, 600f, 48f), 36f, TextAlignmentOptions.Right);
+        _centre = VhScreen.Button(button, Page, new Rect(place.width - 250f, place.height - 78f, 230f, 62f), "$hud_snappoint_center");
     }
 
-    public void Show(bool shown) => _area.gameObject.SetActive(shown);
-
-    public void Touch(DsGesture gesture, Vector2 point)
+    public override void Touch(DsGesture gesture, Vector2 point, Player player)
     {
-        Vector2 size = _area.rect.size;
+        Vector2 size = Page.rect.size;
         switch (gesture.Type)
         {
             case DsGestureType.Down:
@@ -68,7 +66,7 @@ public sealed class VhMapPage
                 if (_dragging) _view.Pan(gesture.Delta.x / size.x, gesture.Delta.y / size.y);
                 break;
             case DsGestureType.Pinch:
-                Vector2 at = (Vector2)_area.InverseTransformPoint(_root.TransformPoint(point)) - _area.rect.min;
+                Vector2 at = (Vector2)Page.InverseTransformPoint(_root.TransformPoint(point)) - Page.rect.min;
                 _view.ZoomAt(at.x / size.x, at.y / size.y, gesture.Scale);
                 break;
             case DsGestureType.Tap:
@@ -77,10 +75,17 @@ public sealed class VhMapPage
         }
     }
 
-    public void Refresh(Player player)
+    public override void Refresh(Player player)
     {
         Vector2 here = OnMap(player.transform.position);
         _view.Follow(here.x, here.y);
+        float shared = DsPrivate.Get<float>(_game, "m_sharedMapDataFade");
+        bool[] visible = DsPrivate.Get<bool[]>(_game, "m_visibleIconTypes");
+        var pins = DsPrivate.Get<List<Minimap.PinData>>(_game, "m_pins");
+        Ship ship = player.GetControlledShip();
+        float heading = Utils.GetMainCamera().transform.eulerAngles.y;
+        if (!SomethingChanged(player, here, heading, ship, pins, visible, shared)) return;
+        VhParts.Changed();
         _centre.gameObject.SetActive(!_view.Following);
         _map.uvRect = new Rect(_view.Left, _view.Bottom, _view.Width, _view.Height);
         _paint.SetFloat("_zoom", _view.Zoom);
@@ -90,13 +95,46 @@ public sealed class VhMapPage
         _paint.SetVector("_mapCenter", new Vector3((_view.X - 0.5f) * world, 0f, (_view.Y - 0.5f) * world));
         VhParts.Say(_biome, Localization.instance.Localize(player.GetCurrentBiomeData().GetName()));
 
-        Point(_player, true, player.transform.position, Utils.GetMainCamera().transform.eulerAngles.y);
-        Ship ship = player.GetControlledShip();
+        Point(_player, true, player.transform.position, heading);
         Point(_ship, ship != null, ship != null ? ship.transform.position : Vector3.zero, ship != null ? ship.transform.eulerAngles.y : 0f);
-        RefreshPins();
+        RefreshPins(pins, visible, shared);
     }
 
-    public void Dispose() => Object.Destroy(_paint);
+    bool SomethingChanged(Player player, Vector2 here, float heading, Ship ship, List<Minimap.PinData> pins, bool[] visible, float shared)
+    {
+        float point = _view.Height / Page.rect.height;
+        _check.Add(_view.X, point);
+        _check.Add(_view.Y, point);
+        _check.Add(_view.Zoom, _view.Zoom * 0.001f);
+        _check.Add(_view.Following);
+        _check.Add(here.x, point);
+        _check.Add(here.y, point);
+        _check.Add(heading, 2f);
+        _check.Add(player.GetCurrentBiome().GetHashCode());
+        _check.Add(shared, 0.02f);
+        if (ship != null)
+        {
+            Vector2 at = OnMap(ship.transform.position);
+            _check.Add(at.x, point);
+            _check.Add(at.y, point);
+            _check.Add(ship.transform.eulerAngles.y, 2f);
+        }
+        foreach (bool kind in visible) _check.Add(kind);
+        foreach (var pin in pins)
+        {
+            Vector2 at = OnMap(pin.m_pos);
+            if (!_view.Shows(at.x, at.y)) continue;
+            _check.Add(at.x, point);
+            _check.Add(at.y, point);
+            _check.Add(pin.m_icon);
+            _check.Add(pin.m_name);
+            _check.Add(pin.m_checked);
+            if (pin.m_animate) _check.Add(Time.time, 0.1f);
+        }
+        return _check.Changed();
+    }
+
+    public override void Dispose() => Object.Destroy(_paint);
 
     void Point(RectTransform marker, bool shown, Vector3 position, float heading)
     {
@@ -108,12 +146,10 @@ public sealed class VhMapPage
         marker.localRotation = Quaternion.Euler(0f, 0f, -heading);
     }
 
-    void RefreshPins()
+    void RefreshPins(List<Minimap.PinData> pins, bool[] visible, float shared)
     {
-        float shared = DsPrivate.Get<float>(_game, "m_sharedMapDataFade");
-        bool[] visible = DsPrivate.Get<bool[]>(_game, "m_visibleIconTypes");
         int used = 0;
-        foreach (var pin in DsPrivate.Get<List<Minimap.PinData>>(_game, "m_pins"))
+        foreach (var pin in pins)
         {
             Vector2 at = OnMap(pin.m_pos);
             if (!_view.Shows(at.x, at.y) || !visible[(int)pin.m_type] || (pin.m_ownerID != 0L && shared <= 0f)) continue;
@@ -132,7 +168,7 @@ public sealed class VhMapPage
         Color colour = pin.m_ownerID != 0L ? new Color(0.7f, 0.7f, 0.7f, 0.8f * shared) : Color.white;
         float size = _game.m_pinSizeLarge * PinScale * (pin.m_doubleSize ? 2f : 1f);
         if (pin.m_animate) size *= 0.8f + Mathf.Sin(Time.time * 5f) * 0.2f;
-        if (pin.m_worldSize > 0f) size = pin.m_worldSize / _game.m_pixelSize / _game.m_textureSize / _view.Height * _area.rect.height;
+        if (pin.m_worldSize > 0f) size = pin.m_worldSize / _game.m_pixelSize / _game.m_textureSize / _view.Height * Page.rect.height;
         marker.Place.gameObject.SetActive(true);
         marker.Place.anchoredPosition = at;
         marker.Place.sizeDelta = new Vector2(size, size);
@@ -186,6 +222,6 @@ public sealed class VhMapPage
         return new Vector2(position.x / world + 0.5f, position.z / world + 0.5f);
     }
 
-    Vector2 Local(Vector2 at) => Vector2.Scale(new Vector2(_view.Across(at.x), _view.Up(at.y)), _area.rect.size);
+    Vector2 Local(Vector2 at) => Vector2.Scale(new Vector2(_view.Across(at.x), _view.Up(at.y)), Page.rect.size);
 }
 #endif
