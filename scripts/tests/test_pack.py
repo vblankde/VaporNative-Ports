@@ -41,6 +41,14 @@ class PackTest(unittest.TestCase):
         with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
             self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
 
+    def test_a_port_can_choose_the_shared_files_it_needs(self):
+        self.write("shared/src/Port/Other.cs", "other")
+        self.write("games/new-game/shared.txt", "Port/Shared.cs\n")
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
+        self.write("games/new-game/shared.txt", "Port/Missing.cs\n")
+        self.assertRaises(SystemExit, self.packed)
+
     def test_settings_are_checked_and_packed(self):
         setting = '{"id": "health", "name": "Health", "default": "top", "choices": [{"value": "%s", "name": "Top"}]}'
         self.write("games/new-game/settings.json", f"[{setting % 'top'}]")

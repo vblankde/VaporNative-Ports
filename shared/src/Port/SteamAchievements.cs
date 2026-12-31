@@ -1,22 +1,19 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 public static class SteamAchievements
 {
     static HashSet<string> _unlocked;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Bootstrap()
+    public static bool Load()
     {
         string unlocked = PlayerHost.Ask("unlockedAchievements");
-        if (unlocked == null) return;
+        if (unlocked == null) return false;
         _unlocked = new HashSet<string>(unlocked.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
-        typeof(DesktopPlatform).GetField("onlineSubsystem", BindingFlags.Instance | BindingFlags.NonPublic)
-            .SetValue(Platform.Current, new SteamOnline());
         Debug.Log("[Achievements] " + _unlocked.Count + " unlocked");
+        return true;
     }
 
     public static bool IsUnlocked(string name) => _unlocked.Contains(name);

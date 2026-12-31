@@ -1,0 +1,8 @@
+{
+  "entryPoints": [
+    {"className": "ValheimStart", "methodName": "Bootstrap", "loadTypes": 2},
+    {"className": "PerfOverlay", "methodName": "Bootstrap", "loadTypes": 2},
+    {"className": "GameMenuBridge", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "VhCompanion", "methodName": "Bootstrap", "loadTypes": 0}
+  ]
+}

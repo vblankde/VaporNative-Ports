@@ -1,0 +1,50 @@
+{
+  "id": "dredge",
+  "launcher": 5,
+  "runtimeStorageKey": "dr",
+  "displayName": "DREDGE",
+  "artFocus": 0.5,
+  "steamAppId": 1562430,
+  "steamDepotId": 1562431,
+  "steamManifest": "6824303945564843279",
+  "largestVideo": 1920,
+  "downloadBytes": 600000000,
+  "packedBytes": 700000000,
+  "saves": {
+    "folder": "dredge",
+    "synced": "(?!)",
+    "steamFolder": "",
+    "steamAccountFolder": false,
+    "steamMaximumFiles": 100
+  },
+  "unityVersion": "2021.3.5f1",
+  "unity": {
+    "unityVersion": "2021.3.5f1",
+    "editorUrl": "https://download.unity3d.com/download_unity/40eb3a945986/LinuxEditorInstaller/Unity-2021.3.5f1.tar.xz",
+    "editorSha256": "77cb4e6a2dd7ed02a43c5bf22d6c9a095eca05101465c799c2919a4e1cbd4eb5",
+    "editorArchiveBytes": 2391872364,
+    "androidModuleUrl": "https://download.unity3d.com/download_unity/40eb3a945986/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-2021.3.5f1.pkg",
+    "androidModuleSha256": "03a4d60c778f5ccf888a4ba300de9f7aaae0c09efa1fbf13585ffceb2a2b2d2e",
+    "androidModuleBytes": 549566466,
+    "editorRequiredSha256": {
+      "Editor/Data/il2cpp/build/deploy/il2cpp.dll": "34f0e755d4fea4364a8dcf513c2b3dbfe2c992bb70d2543433d6cf0e50ed9ed2",
+      "Editor/Data/il2cpp/libil2cpp/il2cpp-config.h": "f29e1a34100da92932ad1149c1fc33b3fbc990786155ff14956dcbbb4f735a84",
+      "Editor/Data/MonoBleedingEdge/lib/mono/unityaot-linux/mscorlib.dll": "97806847142e707ab3ad0de1099d900fac234e253aa0474a280299ce564a1409"
+    }
+  },
+  "currentGameVersion": "1.5.3",
+  "dataDirectoryName": "DREDGE_Data",
+  "executableNames": [
+    "DREDGE.exe"
+  ],
+  "contentLayout": "CLASSIC_PLAYER",
+  "patchAssembly": "DredgePatches.dll",
+  "replacesSaveIo": false,
+  "installSeconds": {
+    "download": 60,
+    "copy": 30,
+    "convert": 120,
+    "compile": 700,
+    "image": 60
+  }
+}

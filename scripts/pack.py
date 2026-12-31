@@ -11,13 +11,25 @@ DOWNLOADS = "https://github.com/vblankde/VaporNative-Ports/releases/download"
 FORMAT = 1
 
 
+def shared_files(root, port):
+    folder = root / "shared/src"
+    chosen = port / "shared.txt"
+    if chosen.is_file():
+        paths = [folder / line for line in chosen.read_text(encoding="utf-8").split()]
+        missing = [path.name for path in paths if not path.is_file()]
+        if missing:
+            raise SystemExit(f"{chosen} names files that shared/src does not have: {', '.join(missing)}")
+    else:
+        paths = [path for path in folder.rglob("*") if path.is_file()]
+    return {path.relative_to(folder).as_posix(): path for path in paths}
+
+
 def files(root, port):
     packed = {"LICENSE": root / "LICENSE"}
     packed |= {path.name: path for path in port.glob("*.json")}
     for folder in ("src", "fixes"):
         packed |= {path.relative_to(port).as_posix(): path for path in (port / folder).rglob("*") if path.is_file()}
-    shared = root / "shared/src"
-    packed |= {f"src/shared/{path.relative_to(shared).as_posix()}": path for path in shared.rglob("*") if path.is_file()}
+    packed |= {f"src/shared/{name}": path for name, path in shared_files(root, port).items()}
     return dict(sorted(packed.items()))
 
 

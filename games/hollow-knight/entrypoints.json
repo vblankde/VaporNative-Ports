@@ -11,7 +11,7 @@
     {"className": "ResolutionConfigurator", "methodName": "Apply", "loadTypes": 1},
     {"className": "PerfOverlay", "methodName": "Bootstrap", "loadTypes": 2},
     {"className": "GameMenuBridge", "methodName": "Bootstrap", "loadTypes": 0},
-    {"className": "SteamAchievements", "methodName": "Bootstrap", "loadTypes": 0},
+    {"className": "SteamOnline", "methodName": "Bootstrap", "loadTypes": 0},
     {"className": "ShaderWarmup", "methodName": "Bootstrap", "loadTypes": 0},
     {"className": "AndroidRumble", "methodName": "Bootstrap", "loadTypes": 0}
   ]
