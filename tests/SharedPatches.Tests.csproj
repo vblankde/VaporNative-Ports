@@ -25,6 +25,8 @@
     <Compile Include="../games/valheim/src/VideoRules.cs" Link="Valheim/VideoRules.cs" />
     <Compile Include="../games/dredge/src/companion/ChartView.cs" Link="Dredge/ChartView.cs" />
     <Compile Include="../games/dredge/src/LogoRules.cs" Link="Dredge/LogoRules.cs" />
+    <Compile Include="../games/valheim/src/companion/MapView.cs" Link="Valheim/MapView.cs" />
+    <Compile Include="../games/valheim/src/companion/ItemText.cs" Link="Valheim/ItemText.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="GameplayPerformanceFixture.cs" />
