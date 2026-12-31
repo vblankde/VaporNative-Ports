@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 import zipfile
@@ -48,6 +49,14 @@ class PackTest(unittest.TestCase):
             self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
         self.write("games/new-game/shared.txt", "Port/Missing.cs\n")
         self.assertRaises(SystemExit, self.packed)
+
+    def test_every_start_method_of_a_game_is_packed_with_it(self):
+        root = SCRIPT.parents[1]
+        for entries in root.glob("games/*/entrypoints.json"):
+            code = "\n".join(path.read_text() for name, path in pack.files(root, entries.parent).items() if name.endswith(".cs"))
+            for entry in json.loads(entries.read_text())["entryPoints"]:
+                with self.subTest(game=entries.parent.name, start=entry["className"]):
+                    self.assertIsNotNone(re.search(rf"\bclass {re.escape(entry['className'])}\b", code), "not packed")
 
     def test_settings_are_checked_and_packed(self):
         setting = '{"id": "health", "name": "Health", "default": "top", "choices": [{"value": "%s", "name": "Top"}]}'
