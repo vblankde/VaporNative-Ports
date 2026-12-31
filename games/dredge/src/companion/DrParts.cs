@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Localization;
@@ -84,6 +85,22 @@ public static class DrParts
 
     public static void Say(Component text, LocalizedString words) =>
         text.GetComponentInChildren<LocalizeStringEvent>(true).StringReference = words;
+
+    public static void Fill(RectTransform button, float margin, float largest)
+    {
+        foreach (var text in button.GetComponentsInChildren<TextMeshProUGUI>(true))
+        {
+            text.rectTransform.anchorMin = Vector2.zero;
+            text.rectTransform.anchorMax = Vector2.one;
+            text.rectTransform.offsetMin = new Vector2(margin, margin);
+            text.rectTransform.offsetMax = new Vector2(-margin, -margin);
+            text.fontSizeMax = largest;
+            text.fontSizeMin = 10f;
+            text.enableAutoSizing = true;
+            text.enableWordWrapping = false;
+            text.alignment = TextAlignmentOptions.Center;
+        }
+    }
 
     public static bool Contains(RectTransform part, Transform root, Vector2 point) =>
         part.gameObject.activeInHierarchy &&

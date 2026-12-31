@@ -1,11 +1,12 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class DrCargoPage : IDrPage
 {
-    const float Margin = 16f, GridScale = 1.2f, LooksEvery = 0.25f;
+    const float Margin = 16f, GridScale = 1.2f, LooksEvery = 0.25f, ButtonHeight = 90f, ButtonScale = 1.5f, DiscardHold = 0.75f, Lit = 0.7f;
 
     readonly Transform _root;
     readonly int _layer;
@@ -15,9 +16,16 @@ public sealed class DrCargoPage : IDrPage
     readonly DrItemCard _card;
     readonly Dictionary<RectTransform, SpatialItemInstance> _shown = new Dictionary<RectTransform, SpatialItemInstance>();
 
+    readonly Dictionary<(int, int), Image> _squares = new Dictionary<(int, int), Image>();
+    readonly Dictionary<Image, Color> _colors = new Dictionary<Image, Color>();
+    readonly RectTransform _rotate, _discard, _held;
+
     int _contents;
-    float _nextLook;
+    float _nextLook, _cell;
+    float? _pressed;
+    Vector2 _corner;
     SpatialItemInstance _read;
+    RectTransform _dragged;
 
     public DrCargoPage(UIController menus, Transform root, Rect place, int layer)
     {
@@ -59,37 +67,184 @@ public sealed class DrCargoPage : IDrPage
 
         float below = Margin * 2f + 191f * scale;
         _card = new DrItemCard(_area, new Rect(Margin, below, column, place.height - below - Margin));
+
+        TabUI button = menus.PlayerTabbedPanel.TabbedPanels[1].tab;
+        float half = (column - Margin) * 0.5f, foot = place.height - Margin - ButtonHeight;
+        _rotate = Button(button, "prompt.rotate", new Rect(Margin, foot, half, ButtonHeight));
+        _discard = Button(button, "prompt.discard", new Rect(Margin * 2f + half, foot, half, ButtonHeight));
+        _held = DrParts.Box("Held", _discard, new Rect(0f, 0f, 0f, 0f));
+        _held.anchorMin = Vector2.zero;
+        Color filled = GameManager.Instance.LanguageManager.GetColor(DredgeColorTypeEnum.NEGATIVE);
+        _held.gameObject.AddComponent<Image>().color = new Color(filled.r, filled.g, filled.b, 0.5f);
+        Offer();
+    }
+
+    RectTransform Button(TabUI original, string words, Rect place)
+    {
+        var button = DrParts.Copy(original, _area);
+        var look = button.GetComponent<TabUI>();
+        look.Button.image.sprite = look.SelectedSprite;
+        DrParts.Place(button, place, ButtonScale);
+        DrParts.Say(button, words);
+        return button;
     }
 
     public void Show(bool shown)
     {
         _area.gameObject.SetActive(shown);
-        _contents = 0;
-        _nextLook = 0f;
+        _pressed = null;
+        _dragged = null;
+        Again();
     }
 
     public void Touch(DsGesture gesture, Vector2 point)
     {
-        if (gesture.Type != DsGestureType.Tap) return;
-        _read = null;
-        foreach (var item in _shown)
-            if (DrParts.Contains(item.Key, _root, point)) _read = item.Value;
-        _card.Show(_read);
+        switch (gesture.Type)
+        {
+            case DsGestureType.Down:
+                if (DrParts.Contains(_discard, _root, point)) _pressed = Time.unscaledTime;
+                else
+                {
+                    var under = At(point);
+                    if (under != null && DrHold.CanMove(_shown[under])) _dragged = under;
+                }
+                break;
+            case DsGestureType.Drag:
+                if (_dragged != null) Drag(gesture.Delta);
+                break;
+            case DsGestureType.Up:
+                _pressed = null;
+                if (_dragged != null) Drop();
+                break;
+            case DsGestureType.Tap:
+                if (DrParts.Contains(_rotate, _root, point)) Rotate();
+                else if (!DrParts.Contains(_discard, _root, point))
+                {
+                    var tapped = At(point);
+                    Read(tapped == null ? null : _shown[tapped]);
+                }
+                break;
+        }
+    }
+
+    RectTransform At(Vector2 point) => _shown.Keys.LastOrDefault(place => DrParts.Contains(place, _root, point));
+
+    void Read(SpatialItemInstance item)
+    {
+        _read = item;
+        _card.Show(item);
+        Offer();
+        Light();
         DrParts.OnLayer(_area, _layer);
+    }
+
+    void Offer()
+    {
+        _rotate.gameObject.SetActive(_read != null && DrHold.CanMove(_read));
+        _discard.gameObject.SetActive(_read != null && DrHold.CanDiscard(_read));
+        if (!_discard.gameObject.activeSelf) _pressed = null;
+    }
+
+    void Drag(Vector2 moved)
+    {
+        SpatialItemInstance item = _shown[_dragged];
+        if (_read != item) Read(item);
+        _dragged.SetAsLastSibling();
+        _dragged.anchoredPosition += (Vector2)_grid.InverseTransformVector(_root.TransformVector(moved));
+        Vector3Int place = Under(_dragged, item);
+        Clear();
+        Color color = GameManager.Instance.LanguageManager.GetColor(
+            DrHold.Fits(item, place) ? DredgeColorTypeEnum.POSITIVE : DredgeColorTypeEnum.NEGATIVE);
+        foreach (var cell in DrHold.Cells(item, place))
+            Light(cell, color);
+    }
+
+    void Drop()
+    {
+        var (dragged, item) = (_dragged, _shown[_dragged]);
+        _dragged = null;
+        DrHold.Move(item, Under(dragged, item));
+        Again();
+    }
+
+    void Rotate()
+    {
+        var shape = Shape(_read, (_read.z + 90) % 360);
+        Vector2 middle = Middle(_shown.First(shown => shown.Value == _read).Key);
+        foreach (var (x, y) in shape.RootsNear(middle.x, middle.y, 1))
+            if (DrHold.Move(_read, new Vector3Int(x, y, (_read.z + 90) % 360))) break;
+        Again();
+    }
+
+    static CargoShape Shape(SpatialItemInstance item, int turn)
+    {
+        var cells = item.GetItemData<SpatialItemData>().dimensions;
+        return new CargoShape(cells.Select(cell => cell.x), cells.Select(cell => cell.y), turn);
+    }
+
+    Vector2 Middle(RectTransform place) =>
+        new Vector2(place.anchoredPosition.x - _corner.x, _corner.y - place.anchoredPosition.y) / _cell;
+
+    Vector3Int Under(RectTransform place, SpatialItemInstance item)
+    {
+        Vector2 middle = Middle(place);
+        var (x, y) = Shape(item, item.z).RootNear(middle.x, middle.y);
+        return new Vector3Int(x, y, item.z);
+    }
+
+    void Clear()
+    {
+        foreach (var square in _colors) square.Key.color = square.Value;
+    }
+
+    void Light(GridCellData cell, Color color)
+    {
+        if (_squares.TryGetValue((cell.x, cell.y), out var square)) square.color = Color.Lerp(_colors[square], color, Lit);
+    }
+
+    void Light()
+    {
+        Clear();
+        if (_read == null) return;
+        Color color = GameManager.Instance.LanguageManager.GetColor(DredgeColorTypeEnum.POSITIVE);
+        foreach (var cell in DrHold.Cells(_read, _read.GetPosition())) Light(cell, color);
+    }
+
+    void Again()
+    {
+        _contents = 0;
+        _nextLook = 0f;
     }
 
     public void Refresh(GameManager game)
     {
         _card.Settle();
+        float held = _pressed == null ? 0f : (Time.unscaledTime - _pressed.Value) / Wait(_read);
+        _held.anchorMax = new Vector2(Mathf.Clamp01(held), 1f);
+        if (held >= 1f)
+        {
+            _pressed = null;
+            DrHold.Discard(_read);
+            Again();
+        }
         if (Time.unscaledTime < _nextLook) return;
         _nextLook = Time.unscaledTime + LooksEvery;
-        SerializableGrid hold = game.SaveData.GetGridByKey(GridKey.INVENTORY);
+        Offer();
+        SerializableGrid hold = DrHold.Grid;
         int contents = Look(hold, game.Player.CanMoveInstalledItems);
         if (contents == _contents) return;
         _contents = contents;
+        _dragged = null;
         Draw(game, hold);
-        if (_read != null && !hold.spatialItems.Contains(_read)) _card.Show(_read = null);
+        if (_read != null && !hold.spatialItems.Contains(_read)) Read(null);
+        Light();
         DrParts.OnLayer(_area, _layer);
+    }
+
+    static float Wait(SpatialItemInstance item)
+    {
+        var data = item.GetItemData<SpatialItemData>();
+        return data.discardHoldTimeOverride ? data.discardHoldTimeSec : DiscardHold;
     }
 
     static int Look(SerializableGrid hold, bool open)
@@ -106,23 +261,29 @@ public sealed class DrCargoPage : IDrPage
         _grid.gameObject.SetActive(false);
         foreach (var holder in new[] { _cells, _items, _under }) DrParts.Empty(holder);
         _shown.Clear();
+        _squares.Clear();
+        _colors.Clear();
         _under.gameObject.SetActive(hold.GridConfiguration.HasUnderlay);
         float cell = game.GridManager.cellSize;
         Vector2 size = _grid.rect.size;
         var corner = new Vector2(
             (size.x - hold.GridConfiguration.columns * cell) * 0.5f,
             ((hold.GridConfiguration.rows - 1) * cell - size.y) * 0.5f);
+        (_corner, _cell) = (corner, cell);
         foreach (var data in hold.Grid)
         {
             var place = DrParts.Copy(_game.gridCellPrefab.transform, _cells);
             place.anchoredPosition = new Vector2(corner.x + data.x * cell, corner.y - data.y * cell);
             place.sizeDelta = new Vector2(cell, cell);
-            Paint(place.GetComponent<GridCell>(), data, game);
+            var square = place.GetComponent<GridCell>();
+            if (!data.IsHidden) _squares[(data.x, data.y)] = data.spatialItemInstance == null ? square.backplateImage : square.occupationImage;
+            Paint(square, data, game);
         }
         foreach (var item in hold.spatialItems) DrawItem(hold, item, _items, corner, cell);
         if (hold.GridConfiguration.HasUnderlay)
             foreach (var item in hold.spatialUnderlayItems) DrawItem(hold, item, _under, corner, cell);
         DrParts.Quiet(_grid);
+        foreach (var square in _squares.Values) _colors[square] = square.color;
         _grid.gameObject.SetActive(true);
     }
 
