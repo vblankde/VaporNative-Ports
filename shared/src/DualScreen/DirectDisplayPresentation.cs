@@ -191,10 +191,6 @@ namespace VaporNative.DualScreen
                     SweepCameras(force: true);
                 }
 
-                // Asking for the display's buffers makes Unity create its Android
-                // Presentation, with a 16x16 stand-in until the real surface is
-                // attached. The swap frees the stand-in's depth image while Unity
-                // still draws with it, so nothing may be drawn before the swap.
                 if (_surfaceReady != null)
                 {
                     _ = displays[DisplayIndex].colorBuffer;
