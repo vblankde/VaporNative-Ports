@@ -6,9 +6,11 @@ using namespace draw;
 
 #define PAGE "/UI OVERLAY CAM/END OF DAY | HISTORY"
 
-enum { FIRST_COUNT = 4, COUNTS = 4, FIRST_ROOM = 10, EMPTY = 166 };
+enum { FIRST_COUNT = 4, COUNTS = 4, EMPTY = 166 };
 static const Color DUSK = { .1f, .14f, .2f, .5f }, LINE = { .85f, .9f, .95f, .8f }, DASH = { .8f, .9f, 1, .55f };
 static const float CELL = 102, LEFT_EDGE = 676, TOP = 104, GAP = 2;
+static const float LARGEST = 83;
+static const Area HOUSE = { 36, 90, 580, 280 };
 static const Area EARLIER = { 720, 24, 80, 60 }, LATER = { 1060, 24, 80, 60 }, TITLE = { 800, 14, 260, 80 };
 static const char* const NAMES[] = { "Total Rooms:", "Rank Reached:", "Steps Taken:", "Items Found:" };
 static Thing under, changing;
@@ -51,7 +53,8 @@ void days::update()
     if (day) words(changing, EARLIER, like("/House History Only/<<"), 62, "<<");
     words(changing, LATER, like("/House History Only/>>"), 62, ">>");
     for (int k = 0; k < house::TILES; k++)
-        room(FIRST_ROOM + k, { LEFT_EDGE + k % house::COLUMNS * CELL + GAP, TOP + (house::ROWS - 1 - k / house::COLUMNS) * CELL + GAP, CELL - 2 * GAP, CELL - 2 * GAP });
+        room(house::FIRST_ROOM + k, { LEFT_EDGE + k % house::COLUMNS * CELL + GAP, TOP + (house::ROWS - 1 - k / house::COLUMNS) * CELL + GAP, CELL - 2 * GAP, CELL - 2 * GAP });
+    model(changing, HOUSE, LARGEST, house::building(day));
     words(changing, { 60, 380, 520, 70 }, like("/TEXT/Mt. Holly"), 50, "MT. HOLLY");
     words(changing, { 20, 438, 600, 50 }, like("/TEXT/Subtitle"), 42, house::name_in_history(day));
     for (int k = 0; k < COUNTS; k++)

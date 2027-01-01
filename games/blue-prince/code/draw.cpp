@@ -1,5 +1,8 @@
 #include "draw.h"
+#include "layout.h"
 #include "second.h"
+#include <algorithm>
+#include <cmath>
 #include <map>
 
 using namespace game;
@@ -7,7 +10,8 @@ using namespace draw;
 
 enum { LAYER = 31, SOLID = 2, DEPTH_ONLY = 3, SCREEN_CAMERA = 1, PICTURES = 3 };
 enum { BACK, MAP, FRONT, CAMERAS };
-struct Place { float x, y, z; };
+typedef Spot Place;
+struct Margins { float left, top, right, bottom; };
 struct Bounds { Place center, half; };
 static const float AWAY = -5000, APART = 100, MAP_MIDDLE = 960;
 static Thing cameras[CAMERAS], canvases[CAMERAS];
@@ -147,9 +151,9 @@ Thing draw::shape(Thing in, Area at, Thing original, bool bright, float strength
     if (bright || strength < 1) call<void>(call(renderer, "get_material"), "set_color", Color { 1, 1, 1, strength });
     const Bounds size = call<Bounds>(mesh, "get_bounds");
     const float scale = std::min(at.wide / size.half.x, at.high / size.half.z) / 2;
-    call<void>(box, "set_localEulerAngles", Place { -90, 0, 0 });
+    call<void>(box, "set_localEulerAngles", Place { 90, 180, 0 });
     call<void>(box, "set_localScale", Place { scale, scale, scale });
-    call<void>(box, "set_anchoredPosition", Point { at.x + at.wide / 2 - size.center.x * scale, -at.y - at.high / 2 - size.center.z * scale });
+    call<void>(box, "set_anchoredPosition", Point { at.x + at.wide / 2 + size.center.x * scale, -at.y - at.high / 2 + size.center.z * scale });
     return box;
 }
 
@@ -160,6 +164,112 @@ Thing draw::plain(Thing in, Area at, Thing original)
     call<void>(renderer, "set_sharedMaterial", ask(type("Canvas", "UnityEngine"), "GetDefaultCanvasMaterial"));
     call<void>(call(renderer, "get_material"), "set_mainTexture", call(source, "GetTexture", game::words("_ColorTex")));
     return made;
+}
+
+static Turned turned_back(Turned by, Turned q)
+{
+    return { by.w * q.x - by.x * q.w - by.y * q.z + by.z * q.y, by.w * q.y + by.x * q.z - by.y * q.w - by.z * q.x,
+             by.w * q.z - by.x * q.y + by.y * q.x - by.z * q.w, by.w * q.w + by.x * q.x + by.y * q.y + by.z * q.z };
+}
+
+static Point seen(Turned q, Spot at)
+{
+    const float x = 2 * (q.y * at.z - q.z * at.y), y = 2 * (q.z * at.x - q.x * at.z), z = 2 * (q.x * at.y - q.y * at.x);
+    return { at.x + q.w * x + q.y * z - q.z * y, at.y + q.w * y + q.z * x - q.x * z };
+}
+
+static void add(Thing in, const Piece& one, int32_t order)
+{
+    Thing filter = object("Piece", in, unity("MeshFilter")), owner = call(filter, "get_gameObject"), box = call(owner, "get_transform");
+    call<void>(filter, "set_sharedMesh", one.mesh);
+    Thing renderer = call(owner, "AddComponent", unity("MeshRenderer"));
+    call<void>(renderer, "set_sharedMaterial", one.material);
+    call<void>(renderer, "set_sortingOrder", order);
+    call<void>(box, "set_localPosition", Spot { one.at.x, one.at.y, 0 });
+    call<void>(box, "set_localRotation", one.turned);
+    call<void>(box, "set_localScale", one.size);
+}
+
+struct Edges
+{
+    float left = INFINITY, right = -INFINITY, bottom = INFINITY, top = -INFINITY;
+    void take(Point at)
+    {
+        left = std::min(left, at.x), right = std::max(right, at.x);
+        bottom = std::min(bottom, at.y), top = std::max(top, at.y);
+    }
+    float fit(Area in, float largest) const { return std::min({ largest, in.wide / (right - left), in.high / (top - bottom) }); }
+};
+
+static Thing holder(Thing in) { return place(object("Holder", in, unity("RectTransform")), { 0, 0, 0, 0 }); }
+
+static void settle(Thing holder, Point middle, float scale)
+{
+    call<void>(holder, "set_localScale", Spot { scale, scale, 1 });
+    draw::move(holder, middle);
+}
+
+void draw::model(Thing in, Area at, float largest, const std::vector<Piece>& pieces)
+{
+    Thing all = holder(in);
+    Edges edges;
+    for (const Piece& one : pieces)
+    {
+        const Bounds size = call<Bounds>(one.mesh, "get_bounds");
+        for (const float side : { -1.0f, 1.0f })
+        {
+            const Point corner = seen(one.turned, { (size.center.x + side * size.half.x) * one.size.x, (size.center.y + side * size.half.y) * one.size.y, (size.center.z + side * size.half.z) * one.size.z });
+            edges.take({ one.at.x + corner.x, one.at.y + corner.y });
+        }
+    }
+    const float scale = edges.fit(at, largest), middle = (edges.left + edges.right) / 2;
+    for (size_t k = 0; k < pieces.size(); k++)
+    {
+        Piece one = pieces[k];
+        one.at = { one.at.x - middle, one.at.y - edges.bottom, 0 };
+        add(all, one, (int32_t)k + 1);
+    }
+    settle(all, { at.x + at.wide / 2, at.y + at.high }, scale);
+}
+
+void draw::copy(Thing in, Area at, float size, Spot eye, const std::vector<Thing>& parts)
+{
+    const auto written = [](Thing one) { return !strncmp(il2cpp_class_get_name(il2cpp_object_get_class(one)), "TextMeshPro", 11); };
+    const auto first = std::find_if(parts.begin(), parts.end(), written);
+    if (first == parts.end()) return;
+    Thing all = holder(in), from = call(*first, "get_transform");
+    const float unit = 10 * size / call<float>(*first, "get_fontSize"), one = call<Spot>(from, "get_lossyScale").x;
+    const Turned facing = call<Turned>(from, "get_rotation");
+    const Spot seen_from = call<Spot>(from, "InverseTransformPoint", eye);
+    const bool with_signs = !std::all_of(parts.begin(), parts.end(), written);
+    Edges edges;
+    for (Thing part : parts)
+    {
+        Thing where = call(part, "get_transform");
+        const Spot place = call<Spot>(from, "InverseTransformPoint", call<Spot>(where, "get_position")), scale = call<Spot>(where, "get_lossyScale");
+        const float nearer = seen_from.z / (seen_from.z - place.z), ratio = scale.x / one * unit * nearer;
+        const Spot spot = { seen_from.x + (place.x - seen_from.x) * nearer, seen_from.y + (place.y - seen_from.y) * nearer, 0 };
+        if (!written(part))
+        {
+            Thing drawn = call(call(part, "get_gameObject"), "GetComponent", unity("MeshRenderer"));
+            add(all, { call(part, "get_sharedMesh"), call(drawn, "get_sharedMaterial"), { spot.x * unit, spot.y * unit, 0 }, { ratio, scale.y / scale.x * ratio, scale.z / scale.x * ratio }, turned_back(facing, call<Turned>(where, "get_rotation")) }, 1);
+            continue;
+        }
+        const Area whole = call<Area>(where, "get_rect");
+        const Margins margins = call<Margins>(part, "get_margin");
+        const Area box = { whole.x + margins.left, whole.y + margins.bottom, whole.wide - margins.left - margins.right, whole.high - margins.top - margins.bottom };
+        const float x = spot.x * unit + box.x * ratio, y = -spot.y * unit - (box.y + box.high) * ratio, wide = box.wide * ratio, high = box.high * ratio;
+        const std::string told = layout::sized(text(call(part, "get_text")), ratio / 10);
+        Thing made = words(all, { x, y, wide, high }, part, call<float>(part, "get_fontSize") * ratio / 10, with_signs ? told : layout::closer(told), (Side)call<int32_t>(part, "get_alignment"));
+        for (const char* kind : { "lineSpacing", "wordSpacing", "characterSpacing", "paragraphSpacing" })
+            call<void>(made, (std::string("set_") + kind).c_str(), call<float>(part, (std::string("get_") + kind).c_str()));
+        call<void>(made, "set_fontStyle", call<int32_t>(part, "get_fontStyle"));
+        call<void>(made, "ForceMeshUpdate", false, false);
+        const Bounds shown = call<Bounds>(made, "get_textBounds");
+        for (const float side : { -1.0f, 1.0f }) edges.take({ x + wide / 2 + shown.center.x + side * shown.half.x, -y - high / 2 + shown.center.y + side * shown.half.y });
+    }
+    const float scale = edges.fit(at, 1);
+    settle(all, { at.x + at.wide / 2 - (edges.left + edges.right) / 2 * scale, at.y + at.high / 2 + (edges.bottom + edges.top) / 2 * scale }, scale);
 }
 
 Thing draw::words(Thing in, Area at, Thing like, float size, const std::string& text, Side side)

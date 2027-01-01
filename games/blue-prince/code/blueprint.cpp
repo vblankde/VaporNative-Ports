@@ -9,7 +9,8 @@ using namespace draw;
 
 #define PAGE "/UI OVERLAY CAM/MENU/Blue Print "
 
-enum { NONE = -1, ENTRANCE = 2 };
+enum { FOLLOW = 2, LOOK = 12 };
+enum { NONE = layout::NONE, ENTRANCE = 2 };
 static const Color LINE = { .87f, .91f, .94f, 1 }, THIN = { .73f, .81f, .89f, 1 }, WHITE = { 1, 1, 1, 1 }, SHADE = { .05f, .17f, .35f, .5f };
 static const float ATLAS = 2048, CELL = 104.3f, GRID_LEFT = 115, GRID_TOP = 67, ROOM_SIZE = 10, FORWARD = 90, TILE_ONE = 15, FADED = .45f;
 static const Area CARD = { 702, 152, 308, 308 }, BOX = { 702, 536, 466, 278 }, TEXT = { 722, 814, 426, 92 }, OUTER = { 722, 928, 92, 92 }, ROOMS = { 930, 934, 238, 82 }, BACK = { 1018, 72, 56, 50 }, DAY = { 1010, 50, 190, 90 };
@@ -31,12 +32,6 @@ static Area sheet(Area page)
 static Area square(int tile)
 {
     return { GRID_LEFT + tile % house::COLUMNS * CELL, GRID_TOP + (house::ROWS - 1 - tile / house::COLUMNS) * CELL, CELL, CELL };
-}
-
-static int tile_at(float x, float z)
-{
-    const int column = (int)lroundf((x - TILE_ONE) / ROOM_SIZE), row = (int)lroundf((z - TILE_ONE) / ROOM_SIZE);
-    return column >= 0 && column < house::COLUMNS && row >= 0 && row < house::ROWS ? row * house::COLUMNS + column : NONE;
 }
 
 static void box(Thing in, Area at, float line, Color color)
@@ -78,18 +73,16 @@ void blueprint::open()
 static void items()
 {
     const std::vector<Thing> all = house::items();
-    int across = 2;
-    while (across * across < (int)all.size()) across++;
-    const float wide = 444.0f / across, high = 260.0f / across;
+    const auto [across, wide, high] = layout::grid((int)all.size(), 444, 260);
     for (int k = 0; k < (int)all.size(); k++)
         shape(changing, { BOX.x + 18 + k % across * wide, BOX.y + 12 + k / across * high, wide - 14, high - 12 }, all[k], false, chosen_item == NONE || chosen_item == k ? 1 : FADED);
-    if (chosen_item < (int)all.size() && chosen_item != NONE) words(changing, { TEXT.x + 10, TEXT.y, TEXT.wide - 20, TEXT.high }, like("/TEXT/INVENTORY INSPECT/Inventory Descriptions/SHOVEL/Text/GameObject/Description (2)"), 27, house::about(all[chosen_item]));
+    if (chosen_item < (int)all.size() && chosen_item != NONE) copy(changing, { TEXT.x + 10, TEXT.y + 4, TEXT.wide - 20, TEXT.high - 8 }, 27, house::eye(), house::about(all[chosen_item]));
 }
 
 static void build(int here, const house::Plan& plan)
 {
     draw::clear(changing);
-    const int seen = house::room(chosen_room) ? chosen_room : here, target = plan.picture ? tile_at(plan.x, plan.z) : NONE;
+    const int seen = house::room(chosen_room) ? chosen_room : here, target = plan.picture ? layout::tile_at(plan.x, plan.z) : NONE;
     if (target != NONE)
     {
         turn(picture(changing, square(target), plan.picture), -plan.turned);
@@ -132,30 +125,40 @@ void blueprint::show(bool on)
 
 void blueprint::update()
 {
+    static int frame;
+    frame++;
+    const bool look = shown.empty() || frame % LOOK == 0;
+    if (!look && frame % FOLLOW) return;
     const house::Player player = house::player();
+    const bool moved = move(player);
+    if (moved) draw::refresh();
+    if (!look) return;
     const house::Plan plan = house::plan();
     static int here = ENTRANCE;
-    const int now_at = tile_at(player.x, player.z);
+    const int now_at = layout::tile_at(player.x, player.z);
     if (now_at != NONE) here = now_at;
     call<void>(call(arrow, "get_gameObject"), "SetActive", now_at != NONE);
-    const std::string now = house::looks() + std::to_string(here) + " " + std::to_string(now_at) + " " + std::to_string(chosen_room) + " " + std::to_string(chosen_item) + " " + std::to_string((uintptr_t)plan.picture) + " " + std::to_string(tile_at(plan.x, plan.z));
-    const bool moved = move(player);
-    if (now != shown) build(here, plan);
-    if (now != shown || moved) draw::refresh();
+    const std::string now = house::looks() + std::to_string(here) + " " + std::to_string(now_at) + " " + std::to_string(chosen_room) + " " + std::to_string(chosen_item) + " " + std::to_string((uintptr_t)plan.picture) + " " + std::to_string(layout::tile_at(plan.x, plan.z));
+    if (now != shown)
+    {
+        build(here, plan);
+        draw::refresh();
+    }
     shown = now;
 }
 
 Page blueprint::tapped(Point at)
 {
+    shown.clear();
     if (inside(ROOMS, at)) return Page::ROOMS;
     if (inside(DAY, at) && house::days() > 0) return Page::DAYS;
-    const int tile = (house::ROWS - 1 - (int)((at.y - GRID_TOP) / CELL)) * house::COLUMNS + (int)((at.x - GRID_LEFT) / CELL);
-    if (inside({ GRID_LEFT, GRID_TOP, house::COLUMNS * CELL, house::ROWS * CELL }, at)) chosen_room = house::room(tile) && tile != chosen_room ? tile : NONE;
+    if (const Area map = { GRID_LEFT, GRID_TOP, house::COLUMNS * CELL, house::ROWS * CELL }; inside(map, at))
+    {
+        const int tile = layout::tile_tapped({ map.x, map.y, map.wide, map.high }, { at.x, at.y });
+        chosen_room = house::room(tile) && tile != chosen_room ? tile : NONE;
+    }
     if (!inside(BOX, at)) return Page::BLUEPRINT;
-    const int count = (int)house::items().size();
-    int across = 2;
-    while (across * across < count) across++;
-    const int item = (int)((at.y - BOX.y) * across / BOX.high) * across + (int)((at.x - BOX.x) * across / BOX.wide);
-    chosen_item = item < count && item != chosen_item ? item : NONE;
+    const int item = layout::item_tapped({ BOX.x, BOX.y, BOX.wide, BOX.high }, (int)house::items().size(), { at.x, at.y });
+    chosen_item = item != chosen_item ? item : NONE;
     return Page::BLUEPRINT;
 }

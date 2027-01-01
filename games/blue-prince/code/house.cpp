@@ -1,11 +1,18 @@
 #include "house.h"
+#include "facade.h"
+#include "layout.h"
 #include "il2cpp-object-internals.h"
+#include <algorithm>
 #include <map>
 
 using namespace game;
 using namespace house;
+using draw::Piece;
+using draw::Spot;
+using draw::Turned;
 
 #define PAGE "/UI OVERLAY CAM/MENU/Blue Print "
+#define INSPECT PAGE "/TEXT/INVENTORY INSPECT"
 #define GRID "/__SYSTEM/THE GRID"
 #define DRAFT "/__SYSTEM/THE DRAFT"
 #define LASTING "/Global Persitent Manager"
@@ -17,13 +24,6 @@ struct Place { float x, y, z; };
 struct Kept { Thing thing; Il2CppGCHandle handle; };
 
 static const char* const COUNTER[] = { "Steps #", "THE BASIC 3/Key#", "THE BASIC 3/Gem#", "THE BASIC 3/Gold#" };
-static const std::map<std::string, const char*> OTHER_NAMES = {
-    { "CAR KEY", "CAR KEYS" }, { "KEY 46", "SANCTUM KEY" }, { "KEY 8", "KEY EIGHT" }, { "KEY OF A", "KEY OF ARIES" },
-    { "LOCK PICK", "LOCK PICK KIT" }, { "LUCKY RABBITS FOOT", "RABBITS FOOT" }, { "MAGNIFYING GLASS", "MAG GLASS" },
-    { "POWERED ELECTRO MAGNET", "ELECTRO MAGNET" }, { "SALT", "SALT SHAKER" }, { "SLEEPING MASK", "SLEEP MASK" },
-    { "VAULT KEY 149", "SAFE DEPOSIT KEY 149" }, { "VAULT KEY 233", "SAFE DEPOSIT KEY 233" },
-    { "VAULT KEY 304", "SAFE DEPOSIT KEY 304" }, { "VAULT KEY 370", "SAFE DEPOSIT KEY 370" },
-};
 
 static Thing find(const std::string& path)
 {
@@ -37,9 +37,10 @@ static Thing find(const std::string& path)
     return 0;
 }
 
+static std::map<std::string, Kept> kept;
+
 Thing house::at(const std::string& path)
 {
-    static std::map<std::string, Kept> kept;
     Kept& one = kept[path];
     if (one.thing && alive(one.thing)) return one.thing;
     if (one.thing) il2cpp_gchandle_free(one.handle);
@@ -74,6 +75,12 @@ static std::string tile(int number)
 }
 
 bool house::open() { return ask(type("GameObject", "UnityEngine"), "Find", words(PAGE)) && at(PRINCE); }
+
+bool house::inside()
+{
+    Thing prince = kept[PRINCE].thing;
+    return prince && alive(prince);
+}
 
 Thing house::map() { return part("/UI OVERLAY CAM/Map HOlder/Map Camera", "Camera"); }
 
@@ -148,20 +155,26 @@ std::vector<Thing> house::items()
     return found;
 }
 
-std::string house::about(Thing item)
+static void read(Thing place, std::vector<Thing>& all)
 {
-    std::string name;
-    for (char c : text(call(item, "get_name")))
-        if (c != '\'') name += toupper(c);
-    const size_t icon = name.find(" ICON");
-    if (icon != std::string::npos) name.erase(icon);
-    const auto other = OTHER_NAMES.find(name);
-    if (other != OTHER_NAMES.end()) name = other->second;
-    Thing box = at(PAGE "/TEXT/INVENTORY INSPECT/Inventory Descriptions/" + name);
-    if (!box) return "";
-    for (Thing words : array(call(box, "GetComponentsInChildren", type_of(type("TMP_Text", "TMPro")), true)))
-        if (text(call(words, "get_name")).rfind("Description", 0) == 0) return text(call(words, "get_text"));
-    return "";
+    for (int32_t k = 0; k < call<int32_t>(place, "get_childCount"); k++)
+    {
+        Thing part = call(place, "GetChild", k), object = call(part, "get_gameObject");
+        if (!call<bool>(object, "get_activeSelf")) continue;
+        Thing words = call(object, "GetComponent", type_of(type("TMP_Text", "TMPro"))), mesh = call(object, "GetComponent", type_of(type("MeshFilter", "UnityEngine")));
+        const bool written = words && alive(words);
+        if ((written || (mesh && alive(mesh))) && layout::described(text(call(object, "get_name")), written ? text(call(words, "get_text")) : "")) all.push_back(written ? words : mesh);
+        read(part, all);
+    }
+}
+
+Spot house::eye() { return call<Spot>(call(at(INSPECT), "get_transform"), "get_position"); }
+
+std::vector<Thing> house::about(Thing item)
+{
+    std::vector<Thing> all;
+    if (Thing box = at(INSPECT "/Inventory Descriptions/" + layout::item_name(text(call(item, "get_name"))))) read(call(box, "get_transform"), all);
+    return all;
 }
 
 static Thing name_of(int number)
@@ -179,9 +192,7 @@ bool house::known(int number)
 
 Thing house::plan_of(int number)
 {
-    std::string name = text(name_of(number));
-    if (name.find("QUARTERS") != std::string::npos) name = "SERVANT'S QUARTERS";
-    return get(variable(machine(ENGINES "/" + name), "textureVariables", "NORTH"), "value");
+    return get(variable(machine(ENGINES "/" + layout::room_name(text(name_of(number)))), "textureVariables", "NORTH"), "value");
 }
 
 #define HISTORY "/UI OVERLAY CAM/END OF DAY | HISTORY"
@@ -201,8 +212,44 @@ std::string house::name_in_history(int day)
 {
     const int rooms = recorded(day, TOTAL_ROOMS), prefix = recorded(day, PREFIX), house = recorded(day, HOUSE), suffix = recorded(day, SUFFIX);
     const auto word = [&](const char* list, int chosen) { return text(chosen ? stored("", list, "preFillStringList", chosen) : stored("/Generic Arrays nStuff/Default Names", list, "preFillStringList", rooms)); };
-    std::string name;
-    for (const std::string& part : { word("PREFIX NAMES", prefix), word("HOUSE NAMES", house), suffix ? word("SUFFIX NAMES", suffix) : std::string() })
-        if (!part.empty()) name += (name.empty() ? "" : " ") + part;
-    return name;
+    return facade::name(word("PREFIX NAMES", prefix), word("HOUSE NAMES", house), suffix ? word("SUFFIX NAMES", suffix) : std::string());
+}
+
+static Thing mesh_named(const std::string& name)
+{
+    for (Thing one : array(ask(type("Resources", "UnityEngine"), "FindObjectsOfTypeAll", type_of(type("Mesh", "UnityEngine")))))
+        if (text(call(one, "get_name")) == name) return one;
+    return 0;
+}
+
+static void collect(Thing place, const facade::Day& day, std::vector<Piece>& all)
+{
+    Thing owner = call(place, "get_gameObject"), holder = call(owner, "GetComponent", type_of(type("MeshFilter", "UnityEngine")));
+    if (holder && alive(holder))
+    {
+        const std::string other = facade::swapped(text(call(owner, "get_name")), day);
+        Thing mesh = other.empty() ? call(holder, "get_sharedMesh") : mesh_named(other), drawn = call(owner, "GetComponent", type_of(type("MeshRenderer", "UnityEngine")));
+        if (alive(mesh) && call<bool>(drawn, "get_enabled")) all.push_back({ mesh, call(drawn, "get_sharedMaterial"), call<Spot>(place, "get_position"), call<Spot>(place, "get_lossyScale"), call<Turned>(place, "get_rotation") });
+    }
+    for (int32_t k = 0; k < call<int32_t>(place, "get_childCount"); k++)
+    {
+        Thing part = call(place, "GetChild", k), object = call(part, "get_gameObject");
+        if (facade::shown(text(call(object, "get_name")), call<bool>(object, "get_activeSelf"), day)) collect(part, day, all);
+    }
+}
+
+std::vector<Piece> house::building(int day)
+{
+    facade::Day one = { recorded(day, TOTAL_ROOMS), recorded(day, PREFIX), recorded(day, HOUSE), recorded(day, SUFFIX) };
+    for (int k = 0; k < TILES; k++)
+    {
+        const std::string name = text(call(plan_in_history(recorded(day, FIRST_ROOM + k)), "get_name"));
+        one.dovecote |= facade::is(name, "dovecote");
+        one.observatory |= facade::is(name, "observatory");
+    }
+    std::vector<Piece> all;
+    for (const std::string& group : { std::string("StandardEntrance"), std::string(facade::size(one.rooms)), std::to_string(one.prefix), std::to_string(one.house), std::to_string(one.suffix) })
+        if (Thing place = facade::around_the_page(group) ? 0 : at(HISTORY "/House Graphics/" + group)) collect(call(place, "get_transform"), one, all);
+    std::stable_sort(all.begin(), all.end(), [](const Piece& a, const Piece& b) { return a.at.z > b.at.z; });
+    return all;
 }

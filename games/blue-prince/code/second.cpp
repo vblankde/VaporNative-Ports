@@ -43,7 +43,7 @@ static Thing display()
 
 static void activate(Thing screen)
 {
-struct { uint32_t frames, seconds; } rate = { 60, 1 };
+    struct { uint32_t frames, seconds; } rate = { 60, 1 };
     static const auto switch_on = (void (*)(void*, int32_t, int32_t, void*))il2cpp_codegen_resolve_icall("UnityEngine.Display::ActivateDisplayImpl_Injected(System.IntPtr,System.Int32,System.Int32,UnityEngine.RefreshRate&)");
     JNIEnv* env = java();
     env->PushLocalFrame(16);

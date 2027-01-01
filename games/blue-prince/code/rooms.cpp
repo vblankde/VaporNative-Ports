@@ -61,7 +61,7 @@ void rooms::open()
     block(under, { 0, 0, 1240, 1080 }, NIGHT);
     Thing sign = group(under);
     plain(sign, { (1240 - PLAQUE.high) / 2, (1080 - PLAQUE.wide) / 2, PLAQUE.high, PLAQUE.wide }, house::shaped(PAGE "/directory", "DIRECTORY"));
-    turn(sign, -90);
+    turn(sign, 90);
     draw::move(sign, { PLAQUE.x + PLAQUE.wide / 2, PLAQUE.y + PLAQUE.high / 2 });
     changing = group(draw::front());
 }

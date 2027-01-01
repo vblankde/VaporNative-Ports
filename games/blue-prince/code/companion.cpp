@@ -13,15 +13,21 @@ static const Shown PAGES[] = {
     { days::open, days::show, days::update, days::tapped },
 };
 void o_1f68620(S*);
+void keep_pace();
 
 static void companion()
 {
+    static bool opened, open;
     static int frame;
-    static bool opened;
     static Page page = Page::BLUEPRINT;
     draw::settle();
     const bool connected = second::connected();
-    if (++frame % LOOK || !connected || !house::open()) return;
+    if (++frame % LOOK == 0)
+    {
+        keep_pace();
+        open = connected && house::open();
+    }
+    if (!open || !house::inside()) return;
     if (!opened)
     {
         draw::open(house::map());
