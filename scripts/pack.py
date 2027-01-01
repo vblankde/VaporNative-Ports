@@ -122,13 +122,17 @@ def pack_all(root, output, tag):
         check_version(description)
         name = "".join(word.capitalize() for word in port.name.split("-"))
         version = changes(port)[0][0]
+        about = json.loads(description.read_text(encoding="utf-8"))
         target = output / f"{name}-{version}.vapor"
         pack(root, port, target)
         ports.append({
+            "id": about["id"],
+            "name": about["displayName"],
+            "steamAppId": about["steamAppId"],
+            "launcher": about["launcher"],
+            "version": version,
             "url": f"{DOWNLOADS}/{tag}/{target.name}",
             "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
-            "version": version,
-            "port": json.loads(description.read_text(encoding="utf-8")),
         })
     listing = {"format": FORMAT, "ports": ports}
     (output / "ports.json").write_text(json.dumps(listing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -136,20 +140,19 @@ def pack_all(root, output, tag):
 
 
 def notes(root, ports, published):
-    before = {entry["port"]["id"]: entry for entry in published}
+    before = {entry.get("port", entry)["id"]: entry for entry in published}
     folders = {json.loads(path.read_text(encoding="utf-8"))["id"]: path.parent for path in root.glob("games/*/port.json")}
     lines = []
     for entry in ports:
-        port = entry["port"]
-        old = before.get(port["id"], {})
+        old = before.get(entry["id"], {})
         if old.get("version") == entry["version"]:
             if old["sha256"] != entry["sha256"]:
-                raise SystemExit(f"{port['displayName']} changed but is still {entry['version']}. Add a version to its CHANGELOG.md.")
+                raise SystemExit(f"{entry['name']} changed but is still {entry['version']}. Add a version to its CHANGELOG.md.")
             continue
-        for version, text in changes(folders[port["id"]]):
+        for version, text in changes(folders[entry["id"]]):
             if version == old.get("version"):
                 break
-            lines.append(f"## {port['displayName']} {version}\n\n{text}\n")
+            lines.append(f"## {entry['name']} {version}\n\n{text}\n")
     if not lines:
         raise SystemExit("No port has a new version.")
     return "\n".join(lines)
