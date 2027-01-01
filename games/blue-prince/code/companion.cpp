@@ -1,0 +1,49 @@
+#include "translated.h"
+#include "blueprint.h"
+#include "days.h"
+#include "house.h"
+#include "rooms.h"
+#include "second.h"
+
+enum { LOOK = 12, BEGAN = 0 };
+struct Shown { void (*open)(); void (*show)(bool); void (*update)(); Page (*tapped)(draw::Point); };
+static const Shown PAGES[] = {
+    { blueprint::open, blueprint::show, blueprint::update, blueprint::tapped },
+    { rooms::open, rooms::show, rooms::update, rooms::tapped },
+    { days::open, days::show, days::update, days::tapped },
+};
+void o_1f68620(S*);
+
+static void companion()
+{
+    static int frame;
+    static bool opened;
+    static Page page = Page::BLUEPRINT;
+    draw::settle();
+    const bool connected = second::connected();
+    if (++frame % LOOK || !connected || !house::open()) return;
+    if (!opened)
+    {
+        draw::open(house::map());
+        for (const Shown& one : PAGES) one.open();
+        for (const Shown& one : PAGES) one.show(&one == PAGES);
+        opened = true;
+    }
+    second::Touch touch;
+    while (second::touched(touch))
+    {
+        if (touch.phase != BEGAN) continue;
+        const Page next = PAGES[(int)page].tapped({ touch.x, touch.y });
+        if (next == page) continue;
+        PAGES[(int)page].show(false);
+        PAGES[(int)next].show(true);
+        page = next;
+    }
+    PAGES[(int)page].update();
+}
+
+void g_1f68620(S* s)
+{
+    o_1f68620(s);
+    companion();
+}
