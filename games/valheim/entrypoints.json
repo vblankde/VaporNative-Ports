@@ -1,6 +1,7 @@
 {
   "entryPoints": [
     {"className": "ValheimStart", "methodName": "Bootstrap", "loadTypes": 2},
+    {"className": "ScreenStart", "methodName": "Bootstrap", "loadTypes": 1},
     {"className": "PerfOverlay", "methodName": "Bootstrap", "loadTypes": 2},
     {"nameSpace": "VaporNative.Controllers", "className": "FrameDeadlineHint", "methodName": "Bootstrap", "loadTypes": 0},
     {"className": "GameMenuBridge", "methodName": "Bootstrap", "loadTypes": 0},

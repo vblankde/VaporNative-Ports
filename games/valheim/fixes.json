@@ -2,6 +2,8 @@
   {"assembly": "SoftReferenceableAssets.dll", "replace": "UnityEngine.Application.get_streamingAssetsPath", "with": "GameFiles.Folder"},
   {"assembly": "assembly_utils.dll", "replace": "FileHelpers.GetFreeSpaceLinuxAndMacOS", "with": "GameFiles.FreeSpace"},
   {"assembly": "assembly_valheim.dll", "replace": "UnityEngine.Application.get_platform", "with": "GameFiles.Platform"},
+  {"assembly": "assembly_valheim.dll", "replace": "UnityEngine.Screen.get_resolutions", "with": "ScreenSizes.All"},
+  {"assembly": "assembly_valheim.dll", "replace": "UnityEngine.Screen.SetResolution", "with": "ScreenSizes.Choose"},
   {"assembly": "assembly_valheim.dll", "replace": "ZInput.OnGUI", "with": "KeyEvents.Ignore"},
   {"assembly": "assembly_valheim.dll", "replace": "Steamworks.SteamClient.SetWarningMessageHook", "with": "SteamClient.IgnoreWarnings"},
   {"assembly": "Splatform.Steam.dll", "replace": "Splatform.PlatformManager.SetDistributionPlatform", "with": "SteamClient.KeepOurPlatform"},
