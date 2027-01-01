@@ -38,7 +38,7 @@ class PackTest(unittest.TestCase):
         self.write("converters.json", json.dumps({"1.0.0": hashlib.sha256(self.converter.read_bytes()).hexdigest()}))
 
     def port(self, version='"currentGameVersion": "1.0", "steamManifest": "17"', engine="6000.0.61f1"):
-        return '{"id": "new", "displayName": "New Game", "launcher": 1, "converter": "1.0.0", "unityVersion": "6000.0.61f1", "unity": {"unityVersion": "%s"}, %s}' % (engine, version)
+        return '{"id": "new", "displayName": "New Game", "steamAppId": 42, "launcher": 1, "converter": "1.0.0", "unityVersion": "6000.0.61f1", "unity": {"unityVersion": "%s"}, %s}' % (engine, version)
 
     def write(self, name, text):
         path = self.root / name
@@ -152,7 +152,8 @@ class PackTest(unittest.TestCase):
         data = (output / "NewGame-1.0.0.vapor").read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), port["sha256"])
         self.assertTrue(port["url"].endswith("/2026.12.29/NewGame-1.0.0.vapor"))
-        self.assertEqual(("new", "1.0.0"), (port["port"]["id"], port["version"]))
+        about = {"id": "new", "name": "New Game", "steamAppId": 42, "launcher": 1, "version": "1.0.0"}
+        self.assertEqual(about, {name: value for name, value in port.items() if name not in ("url", "sha256")})
 
     def test_the_same_source_packs_to_the_same_bytes(self):
         first = (self.packed("one") / "NewGame-1.0.0.vapor").read_bytes()
@@ -167,6 +168,13 @@ class PackTest(unittest.TestCase):
         self.assertEqual("## New Game 1.0.0\n\n- First\n", pack.notes(self.root, first, []))
         self.write("games/new-game/CHANGELOG.md", "## 1.0.2\n\n- Third\n\n## 1.0.1\n\n- Second\n\n## 1.0.0\n\n- First\n")
         self.assertEqual("## New Game 1.0.2\n\n- Third\n\n## New Game 1.0.1\n\n- Second\n", pack.notes(self.root, self.ports(), first))
+
+    def test_the_notes_know_a_list_with_whole_descriptions(self):
+        first = self.ports()
+        earlier = [{"url": first[0]["url"], "sha256": first[0]["sha256"], "version": "0.9.0", "port": {"id": "new", "displayName": "New Game"}}]
+        self.assertEqual("## New Game 1.0.0\n\n- First\n", pack.notes(self.root, first, earlier))
+        with self.assertRaisesRegex(SystemExit, "No port has a new version"):
+            pack.notes(self.root, first, [{**earlier[0], "version": "1.0.0"}])
 
     def test_a_new_version_alone_leaves_the_checksum(self):
         first = self.ports()
