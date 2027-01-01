@@ -60,7 +60,6 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
         if (Connected && _presentation.Ready)
         {
             _presentation.OverlayCamera.gameObject.SetActive(false);
-            _presentation.KeepPicture();
             _host.SetPresentationReady(true, _presentation.Width, _presentation.Height);
         }
         else _host.SetPresentationReady(false);
@@ -83,7 +82,6 @@ public sealed class VhCompanion : MonoBehaviour, IDirectDisplayContent
         if (_screen == null && inventory != null && minimap != null && Player.m_localPlayer != null)
             _screen = new VhScreen(_presentation.Root, ContentLayer, inventory, minimap);
         if (_screen != null) _screen.Update(Player.m_localPlayer);
-        _presentation.DrawWhenChanged(VhParts.TakeChanged());
     }
 
     void DropScreen()

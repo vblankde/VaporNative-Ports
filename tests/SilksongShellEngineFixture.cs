@@ -315,7 +315,8 @@ public static class Debug
 }
 public class Display
 {
-    public int systemWidth=1240,systemHeight=1080,renderingWidth,renderingHeight,Activations;
+    public int systemWidth=1240,systemHeight=1080,renderingWidth,renderingHeight,Activations,Connections;
+    public int colorBuffer=>Connections++;
     public void Activate()=>Activations++;
     public static Display[] displays={new(),new()};public static event Action onDisplaysUpdated;
     public static void Publish()=>onDisplaysUpdated?.Invoke();

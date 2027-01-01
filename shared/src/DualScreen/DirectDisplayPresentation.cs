@@ -59,7 +59,8 @@ namespace VaporNative.DualScreen
         int _availabilityRevision;
         float _nextSweep;
         Camera[] _camBuf;
-        const float LongestConnect = 1f;
+        const float LongestConnect = 1f, LongestStandIn = 5f;
+        const int StandInSize = 16, SteadyFrames = 10;
         const int SettlingFrames = 2, MostPanelPictures = 8;
         readonly DrawOnChange _drawing = new DrawOnChange(SettlingFrames);
         readonly DrawOnChange _copying = new DrawOnChange(SettlingFrames + MostPanelPictures);
@@ -190,13 +191,9 @@ namespace VaporNative.DualScreen
                     SweepCameras(force: true);
                 }
 
-                // Unity creates its Android Presentation lazily on first draw.
-                // A surface-backed consumer therefore warms a blank owned rig,
-                // waits for the real SurfaceView geometry, then publishes that
-                // geometry before any game content or touch routing is admitted.
                 if (_surfaceReady != null)
                 {
-                    SetVisible(true);
+                    _ = displays[DisplayIndex].colorBuffer;
                     float waited = 0f;
                     while (!_surfaceReady())
                     {
@@ -221,23 +218,29 @@ namespace VaporNative.DualScreen
                         Debug.LogError("[DualScreen] secondary surface reported invalid geometry");
                         yield break;
                     }
-                    // Unity reports a rendering size once it can draw into the
-                    // surface. Copying to the panel before that crashes it.
                     float connecting = 0f;
-                    while (!CanDrawTo(DisplayIndex) && connecting < LongestConnect)
+                    int steady = 0;
+                    while (steady < SteadyFrames && connecting < (HasStandIn(DisplayIndex) ? LongestStandIn : LongestConnect))
                     {
+                        steady = HasRealSurface(DisplayIndex) ? steady + 1 : 0;
                         if (_disposed || availabilityRevision != _availabilityRevision)
                             yield break;
                         connecting += RunningTime();
                         yield return null;
                     }
-                    if (!CanDrawTo(DisplayIndex))
+                    if (HasStandIn(DisplayIndex))
+                    {
+                        MarkUnavailable();
+                        if (_stopSurfaceCapture != null) _stopSurfaceCapture();
+                        Debug.LogError("[DualScreen] Unity never attached the secondary surface");
+                        yield break;
+                    }
+                    if (steady < SteadyFrames)
                         Debug.LogWarning("[DualScreen] Unity reports no rendering size for the display");
                     Width = (int)surface.x;
                     Height = (int)surface.y;
                     ApplyPanelGeometry();
                     UnityEngine.Canvas.ForceUpdateCanvases();
-                    SetVisible(false);
                 }
 
                 PublishCompatibilityState();
@@ -256,10 +259,16 @@ namespace VaporNative.DualScreen
 
         static float RunningTime() => Mathf.Min(Time.unscaledDeltaTime, 0.1f);
 
-        static bool CanDrawTo(int index)
+        static bool HasRealSurface(int index)
         {
             var displays = Display.displays;
-            return displays.Length > index && displays[index].renderingWidth > 0 && displays[index].renderingHeight > 0;
+            return displays.Length > index && displays[index].renderingWidth > StandInSize && displays[index].renderingHeight > StandInSize;
+        }
+
+        static bool HasStandIn(int index)
+        {
+            var displays = Display.displays;
+            return displays.Length > index && displays[index].renderingWidth > 0 && !HasRealSurface(index);
         }
 
         // renderingWidth/Height are 0x0 until Unity draws into the panel. Prefer

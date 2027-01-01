@@ -28,6 +28,14 @@ public sealed class TextBoxKeyboard : MonoBehaviour
         }
     }
 
+    void LateUpdate()
+    {
+        if (_open || DsPrivate.Static<int>(typeof(UIGamePad), "m_lastInteractFrame") != Time.frameCount) return;
+        foreach (var button in FindObjectsByType<UIGamePad>(FindObjectsSortMode.None))
+            if (button.TryGetComponent<GuiInputField>(out var box) && !box.isFocused && button.ButtonPressed())
+                box.ActivateInputField();
+    }
+
     void Look()
     {
         ShowMapName();
