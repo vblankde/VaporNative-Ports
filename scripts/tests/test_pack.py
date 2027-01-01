@@ -1,11 +1,13 @@
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "pack.py"
 spec = importlib.util.spec_from_file_location("pack", SCRIPT)
@@ -24,9 +26,19 @@ class PackTest(unittest.TestCase):
         self.write("games/new-game/src/Game.cs", "game")
         self.write("games/new-game/tests/Test.cs", "test")
         self.write("shared/src/Port/Shared.cs", "shared")
+        cache = Path(self.work.name) / "cache"
+        environment = mock.patch.dict(os.environ, {"VAPORNATIVE_CACHE": str(cache)})
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.converter = cache / "converters/Converter-1.0.0.zip"
+        self.converter.parent.mkdir(parents=True)
+        with zipfile.ZipFile(self.converter, "w") as archive:
+            archive.writestr("converter.json", "about")
+            archive.writestr("code/game.h", "code")
+        self.write("converters.json", json.dumps({"1.0.0": hashlib.sha256(self.converter.read_bytes()).hexdigest()}))
 
     def port(self, version='"currentGameVersion": "1.0", "steamManifest": "17"', engine="6000.0.61f1"):
-        return '{"id": "new", "displayName": "New Game", "launcher": 1, "unityVersion": "6000.0.61f1", "unity": {"unityVersion": "%s"}, %s}' % (engine, version)
+        return '{"id": "new", "displayName": "New Game", "launcher": 1, "converter": "1.0.0", "unityVersion": "6000.0.61f1", "unity": {"unityVersion": "%s"}, %s}' % (engine, version)
 
     def write(self, name, text):
         path = self.root / name
@@ -38,15 +50,34 @@ class PackTest(unittest.TestCase):
         pack.pack_all(self.root, output, tag)
         return output
 
+    def own(self, archive):
+        return [name for name in archive.namelist() if not name.startswith("converter/")]
+
+    def test_a_port_brings_the_converter_it_names(self):
+        with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
+            self.assertEqual("about", archive.read("converter/converter.json").decode())
+            self.assertEqual("code", archive.read("converter/code/game.h").decode())
+
+    def test_a_converter_that_is_not_the_known_one_is_refused(self):
+        self.converter.write_bytes(self.converter.read_bytes() + b" ")
+        with self.assertRaisesRegex(SystemExit, "is not the converter"):
+            self.packed()
+
+    def test_a_port_without_a_known_converter_is_refused(self):
+        for version in ("", '"converter": "9.9.9", '):
+            self.write("games/new-game/port.json", self.port().replace('"converter": "1.0.0", ', version))
+            with self.assertRaisesRegex(SystemExit, "needs the version of its converter"):
+                self.packed()
+
     def test_a_port_carries_its_own_code_the_shared_code_and_the_licence(self):
         with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
-            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
+            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], self.own(archive))
 
     def test_a_port_can_choose_the_shared_files_it_needs(self):
         self.write("shared/src/Port/Other.cs", "other")
         self.write("games/new-game/shared.txt", "Port/Shared.cs\n")
         with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
-            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], archive.namelist())
+            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], self.own(archive))
         self.write("games/new-game/shared.txt", "Port/Missing.cs\n")
         self.assertRaises(SystemExit, self.packed)
 

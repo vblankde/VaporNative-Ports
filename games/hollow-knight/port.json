@@ -1,6 +1,7 @@
 {
   "id": "hollow-knight",
-  "launcher": 3,
+  "launcher": 13,
+  "converter": "0.1.0",
   "runtimeStorageKey": "hk",
   "displayName": "Hollow Knight",
   "artFocus": 0.74,

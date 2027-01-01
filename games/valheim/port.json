@@ -1,6 +1,7 @@
 {
   "id": "valheim",
-  "launcher": 9,
+  "launcher": 13,
+  "converter": "0.1.0",
   "runtimeStorageKey": "vh",
   "displayName": "Valheim",
   "artFocus": 0.5,

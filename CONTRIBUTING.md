@@ -9,6 +9,7 @@
 | `games/valheim` | Valheim's connection to the launcher |
 | `games/cat-mail-co` | How Cat Mail Co.'s code is translated, and its bottom screen |
 | `shared` | What several games use: the bottom screen's frame, controller fixes, resolution, vibration and achievements |
+| `converters.json` | The converters that ports use, with their checksums |
 | `tests` | Tests for the code above |
 | `scripts` | Testing and packing |
 
@@ -30,6 +31,7 @@
 
 - **List every new entry point in `entrypoints.json`.** One that is missing there never runs, and nothing reports it.
 - `launcher` in `port.json` is the version of the port format it needs. Raise it when a port needs something older launchers don't have.
+- `converter` in `port.json` is the version of [the converter](https://github.com/vblankde/VaporNative-Converter) the port was tested with. Packing puts exactly that one into the port, and checks it against `converters.json`. Name a newer one only together with a new test of the game.
 - `contentFolder` in `port.json` is the folder the game opens by itself, such as `StreamingAssets/SoftRef`. What is in its own folders stays as files and isn't packed. Without it, that is `StreamingAssets/aa`.
 - `largestVideo` in `port.json` is the longest side a video may have, in pixels. Larger ones are made smaller during the install, because a device may not play them. This works for VP8 videos. Without it, all videos stay as they are.
 - Each setting in `settings.json` has an `id`, a `name`, its `choices` and the `default` one. Add `"companion": true` when it only does something with the companion on. The code reads the choice with `PortSettings.GetString("port.<id>")`.
@@ -97,5 +99,5 @@ make verify    # run every test and pack the ports
 - Each port has its own version, the top one in its `CHANGELOG.md`. Add a version there for every change players get, and put it in the README's table.
 - A change in `shared` needs a new version of every port.
 - The Release ports workflow publishes all ports as one release, named by its date. The notes list only the ports with a new version, and it stops if a port changed without one.
-- A port is packed as a `.vapor` file, which is a zip with the port's own files inside.
+- A port is packed as a `.vapor` file, which is a zip with the port's own files and its converter inside.
 - The launcher refuses a download that doesn't match its SHA-256 checksum in `ports.json`.
