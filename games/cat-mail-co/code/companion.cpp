@@ -1,6 +1,7 @@
 #include "game.h"
 #include "page.h"
 #include "pictures.h"
+#include "stick.h"
 #include <chrono>
 #include <cmath>
 
@@ -81,7 +82,7 @@ static std::vector<Thing> unlocked(int32_t category)
     Thing all = only("EntityPropertiesManager");
     for (const char* kind : kinds[category])
         for (Thing one : array(property(all, kind)))
-            if (call<bool>(one, "get_IsUnlocked")) found.push_back(one);
+            if (call<bool>(one, "get_IsCurrentlyUnlocked")) found.push_back(one);
     return found;
 }
 
@@ -159,7 +160,9 @@ static void drag_parcel(Thing player, Way way)
 {
     if (!property<bool>(player, "IsInStampingMode")) return;
     const bool gamepad = with_gamepad();
-    const float speed = gamepad ? property<float>(player, "KBMRotationSpeedMultiplier") / property<float>(player, "GamepadRotationSpeedMultiplier") : 1;
+    const float pace = gamepad ? stick::pace() : 1;
+    if (pace <= 0) return;
+    const float speed = gamepad ? property<float>(player, "KBMRotationSpeedMultiplier") / property<float>(player, "GamepadRotationSpeedMultiplier") / pace : 1;
     turning = gamepad ? "<RotateParcelValueRaw>k__BackingField" : "<LookValueRaw>k__BackingField";
     set(only("InputManager"), turning, Way { way.x * speed, -way.y * speed });
 }
