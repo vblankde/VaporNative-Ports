@@ -1,5 +1,6 @@
 #include "translated.h"
 #include "game.h"
+#include "buttons.h"
 #include <math.h>
 
 void companion();
@@ -25,6 +26,7 @@ static void keep_a_mouse()
 void g_659540(S* s)
 {
     keep_a_mouse();
+    buttons::update();
     o_659540(s);
     companion();
 }

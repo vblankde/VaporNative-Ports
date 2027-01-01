@@ -8,5 +8,15 @@
       {"value": "full", "name": "Full"},
       {"value": "light", "name": "Light"}
     ]
+  },
+  {
+    "id": "controls",
+    "name": "Controls",
+    "companion": false,
+    "default": "switch",
+    "choices": [
+      {"value": "switch", "name": "Switch"},
+      {"value": "xbox", "name": "Xbox"}
+    ]
   }
 ]
