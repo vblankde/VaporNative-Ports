@@ -90,6 +90,25 @@ public sealed class KeptPictureTests
     }
 
     [Fact]
+    public void A_panel_that_keeps_its_stand_in_is_never_drawn_on()
+    {
+        var panel = Display.displays[1];
+        var presentation = WithSurface(() => true);
+        try
+        {
+            panel.renderingWidth = panel.renderingHeight = 16;
+            Run(presentation.Bringup());
+            Assert.False(presentation.Ready);
+            Assert.False(presentation.Camera != null && presentation.Camera.enabled);
+        }
+        finally
+        {
+            panel.renderingWidth = panel.renderingHeight = 0;
+            presentation.Dispose();
+        }
+    }
+
+    [Fact]
     public void A_panel_without_a_reported_size_still_comes_up()
     {
         var presentation = WithSurface(() => true);

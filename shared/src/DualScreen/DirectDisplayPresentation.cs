@@ -59,7 +59,7 @@ namespace VaporNative.DualScreen
         int _availabilityRevision;
         float _nextSweep;
         Camera[] _camBuf;
-        const float LongestConnect = 5f;
+        const float LongestConnect = 1f, LongestStandIn = 5f;
         const int StandInSize = 16, SteadyFrames = 10;
         const int SettlingFrames = 2, MostPanelPictures = 8;
         readonly DrawOnChange _drawing = new DrawOnChange(SettlingFrames);
@@ -224,7 +224,7 @@ namespace VaporNative.DualScreen
                     }
                     float connecting = 0f;
                     int steady = 0;
-                    while (steady < SteadyFrames && connecting < LongestConnect)
+                    while (steady < SteadyFrames && connecting < (HasStandIn(DisplayIndex) ? LongestStandIn : LongestConnect))
                     {
                         steady = HasRealSurface(DisplayIndex) ? steady + 1 : 0;
                         if (_disposed || availabilityRevision != _availabilityRevision)
@@ -232,8 +232,15 @@ namespace VaporNative.DualScreen
                         connecting += RunningTime();
                         yield return null;
                     }
+                    if (HasStandIn(DisplayIndex))
+                    {
+                        MarkUnavailable();
+                        if (_stopSurfaceCapture != null) _stopSurfaceCapture();
+                        Debug.LogError("[DualScreen] Unity never attached the secondary surface");
+                        yield break;
+                    }
                     if (steady < SteadyFrames)
-                        Debug.LogWarning("[DualScreen] Unity reports no real surface for the display");
+                        Debug.LogWarning("[DualScreen] Unity reports no rendering size for the display");
                     Width = (int)surface.x;
                     Height = (int)surface.y;
                     ApplyPanelGeometry();
@@ -260,6 +267,12 @@ namespace VaporNative.DualScreen
         {
             var displays = Display.displays;
             return displays.Length > index && displays[index].renderingWidth > StandInSize && displays[index].renderingHeight > StandInSize;
+        }
+
+        static bool HasStandIn(int index)
+        {
+            var displays = Display.displays;
+            return displays.Length > index && displays[index].renderingWidth > 0 && !HasRealSurface(index);
         }
 
         // renderingWidth/Height are 0x0 until Unity draws into the panel. Prefer
