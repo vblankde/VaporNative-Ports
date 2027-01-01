@@ -1,14 +1,18 @@
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
+import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOWNLOADS = "https://github.com/vblankde/VaporNative-Ports/releases/download"
+CONVERTERS = "https://github.com/vblankde/VaporNative-Converter/releases/download"
 FORMAT = 1
+UNDATED = (1980, 1, 1, 0, 0, 0)
 
 
 def shared_files(root, port):
@@ -33,11 +37,31 @@ def files(root, port):
     return dict(sorted(packed.items()))
 
 
+def converter(root, port):
+    version = json.loads((port / "port.json").read_text(encoding="utf-8")).get("converter")
+    known = json.loads((root / "converters.json").read_text(encoding="utf-8"))
+    if version not in known:
+        raise SystemExit(f"{port} needs the version of its converter, one of those in converters.json.")
+    name = f"Converter-{version}.zip"
+    cache = Path(os.environ.get("VAPORNATIVE_CACHE") or Path.home() / ".cache/vapornative") / "converters" / name
+    if not cache.is_file():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        part = cache.with_suffix(".part")
+        urllib.request.urlretrieve(f"{CONVERTERS}/{version}/{name}", part)
+        part.replace(cache)
+    found = hashlib.sha256(cache.read_bytes()).hexdigest()
+    if found != known[version]:
+        raise SystemExit(f"{cache} is not the converter in converters.json: {found}")
+    return cache
+
+
 def pack(root, port, target):
     with zipfile.ZipFile(target, "w") as archive:
         for name, path in files(root, port).items():
-            entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
-            archive.writestr(entry, path.read_bytes())
+            archive.writestr(zipfile.ZipInfo(name, UNDATED), path.read_bytes())
+        with zipfile.ZipFile(converter(root, port)) as parts:
+            for name in parts.namelist():
+                archive.writestr(zipfile.ZipInfo(f"converter/{name}", UNDATED), parts.read(name), zipfile.ZIP_DEFLATED)
 
 
 def check_settings(port):

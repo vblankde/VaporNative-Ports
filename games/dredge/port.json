@@ -1,6 +1,7 @@
 {
   "id": "dredge",
-  "launcher": 6,
+  "launcher": 13,
+  "converter": "0.1.0",
   "runtimeStorageKey": "dr",
   "displayName": "DREDGE",
   "artFocus": 0.5,

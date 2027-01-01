@@ -1,6 +1,7 @@
 {
   "id": "silksong",
-  "launcher": 3,
+  "launcher": 13,
+  "converter": "0.1.0",
   "runtimeStorageKey": "ss",
   "displayName": "Hollow Knight: Silksong",
   "artFocus": 0.51,
