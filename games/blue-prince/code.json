@@ -62,6 +62,10 @@
     "3b3f530",
     "300"
   ],
+  "counts": {
+    "types": 16955,
+    "images": 87
+  },
   "errorHandlers": [
     "3535a8"
   ],
