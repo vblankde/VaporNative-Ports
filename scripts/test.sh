@@ -23,10 +23,22 @@ silksong_screen() {
     dotnet "$work/screen/DualScreenTests.dll"
 }
 
+port_rules() {
+    local test
+    for test in "$1"/tests/*_test.cpp; do
+        c++ -std=c++17 -Wall -Werror -o "$work/$(basename "$test" .cpp)" "$test" "$1/code/$(basename "$test" _test.cpp).cpp"
+        "$work/$(basename "$test" .cpp)"
+    done
+}
+
 suite ports dotnet test tests/SharedPatches.Tests.csproj -c Release --nologo
 suite fixtures python3 -m unittest discover -s tests
 suite pack python3 -m unittest discover -s scripts/tests
 suite silksong-screen silksong_screen
+for tests in games/*/tests/*_test.cpp; do
+    game="$(dirname "$(dirname "$tests")")"
+    [[ " ${names[*]} " == *" $(basename "$game")-rules "* ]] || suite "$(basename "$game")-rules" port_rules "$game"
+done
 for port in games/*/port.json; do
     port="$(dirname "$port")"
     game="$(basename "$port")"
