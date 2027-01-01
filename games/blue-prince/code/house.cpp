@@ -3,6 +3,7 @@
 #include "layout.h"
 #include "il2cpp-object-internals.h"
 #include <algorithm>
+#include <iterator>
 #include <map>
 
 using namespace game;
@@ -21,9 +22,12 @@ using sketch::Spot;
 enum { DAY_SIZE = 70 };
 struct Kept { Thing thing; Il2CppGCHandle handle; };
 
-enum { RED_LETTERS = 7, RED_COUNTER = COUNTERS - 1 };
+#define BASIC "top items/THE BASIC 3"
+static const char* const LETTERS[] = { "Boudoir", "Drafting", "Drawing", "Office", "Shelter", "Study", "Underpass" };
+static const char* const SIGILS[] = { "Orinda Aries", "Fenn Aries", "Arch Aries", "Eraja", "Corarica", "Mora Jai", "Verra", "Nuance" };
+static const char* const ADDITIONS[] = { "West Gate Open", "Gemstone Cavern Open", "Apple Orchard Open", "Grotto Open", "blue tents", "Satellite" };
 static const char* const COUNTER[][2] = {
-    { "top items/Steps #", "" }, { "top items/THE BASIC 3/Key#", "" }, { "top items/THE BASIC 3/Gem#", "" }, { "top items/THE BASIC 3/Gold#", "" },
+    { "top items/Steps #", "" }, { "top items/THE BASIC 3/Key#", BASIC }, { "top items/THE BASIC 3/Gem#", BASIC }, { "top items/THE BASIC 3/Gold#", BASIC },
     { "top items/DICE/Dice#", "top items/DICE" }, { "Just Allowance/allowance#", "Just Allowance" }, { "Just Stars/Starr#", "Just Stars" },
 };
 
@@ -125,16 +129,56 @@ Player house::player()
 
 std::string house::day() { return label(PAGE "/TEXT/DAY NUMBER"); }
 
-static Counter letters()
+Marks house::marks()
 {
-    int found = 0;
-    for (int k = 1; k <= RED_LETTERS; k++) found += on(PAGE "/RED ENVELOPES/Envelope " + std::to_string(k));
-    return { found > 0, std::to_string(found) };
+    Thing lasting = get(machine(LASTING), "variables");
+    std::map<std::string, Thing> all;
+    for (const char* kind : { "boolVariables", "intVariables", "stringVariables" })
+        for (Thing one : array(get(lasting, kind))) all[text(get(one, "name"))] = one;
+    const auto yes = [&](const std::string& name) { return get<bool>(all.at(name), "value"); };
+    const auto count = [&](const char* name) { return get<int32_t>(all.at(name), "value"); };
+    const auto found = [&](const char* const* names, int many, const std::string& before) {
+        std::vector<int> which;
+        for (int k = 0; k < many; k++)
+            if (yes(before + names[k])) which.push_back(k);
+        return which;
+    };
+    Marks now = { text(get(all.at("Blessing"), "value")), "", count("Blessing Days") + 1, (int)found(LETTERS, std::size(LETTERS), "Red Envelope ").size(), count("Chess Power"), 0, yes("CURSE MODE"),
+        found(SIGILS, std::size(SIGILS), "Sigil "), found(ADDITIONS, std::size(ADDITIONS), "") };
+    if (yes("DARE MODE") && yes("Dare Letter Read")) now.dares = count("Dare Number");
+    if (call<bool>(at(PAGE "/EXPERIMENT MENU"), "get_activeSelf"))
+        for (const char* one : { "TITLE", "CAUSE", "EFFECT" }) now.experiment += label(std::string(PAGE "/EXPERIMENT MENU/Post It Note/") + one);
+    if (!now.experiment.empty()) now.experiment += call<bool>(at(PAGE "/EXPERIMENT MENU/Post It Note/SUCCESS TEXT"), "get_activeSelf") ? "1" : "0";
+    return now;
+}
+
+static void gather(Thing place, bool boxes, std::vector<Thing>& all)
+{
+    Thing object = call(place, "get_gameObject"), words = call(object, "GetComponent", type_of(type("TMP_Text", "TMPro"))), mesh = call(object, "GetComponent", type_of(type("MeshFilter", "UnityEngine")));
+    if (words && alive(words)) all.push_back(words);
+    else if (mesh && alive(mesh) && alive(call(mesh, "get_sharedMesh")))
+    {
+        Thing material = call(call(object, "GetComponent", type_of(type("MeshRenderer", "UnityEngine"))), "get_sharedMaterial");
+        if (sketch::sheet(material) || (boxes && text(call(material, "get_name")).rfind("Outline", 0) == 0)) all.push_back(mesh);
+    }
+    if (words && alive(words)) return;
+    for (int32_t k = 0; k < call<int32_t>(place, "get_childCount"); k++)
+    {
+        Thing part = call(place, "GetChild", k);
+        Thing owner = call(part, "get_gameObject");
+        if (call<bool>(owner, "get_activeSelf") && !layout::decorative(text(call(owner, "get_name")))) gather(part, boxes, all);
+    }
+}
+
+std::vector<Thing> house::parts(const std::string& path, bool boxes)
+{
+    std::vector<Thing> all;
+    if (Thing object = at(path)) gather(call(object, "get_transform"), boxes, all);
+    return all;
 }
 
 Counter house::counter(int which)
 {
-    if (which == RED_COUNTER) return letters();
     const std::string shelf = PAGE "/Standard Items/", holder = COUNTER[which][1];
     if (!holder.empty() && !on(shelf + holder)) return { false, "" };
     return { true, label(shelf + COUNTER[which][0]) };
@@ -171,6 +215,8 @@ static void read(Thing place, std::vector<Thing>& all)
 }
 
 Spot house::eye() { return call<Spot>(call(at(INSPECT), "get_transform"), "get_position"); }
+
+Spot house::lens() { return call<Spot>(call(at("/UI OVERLAY CAM"), "get_transform"), "get_position"); }
 
 std::vector<Thing> house::about(Thing item)
 {

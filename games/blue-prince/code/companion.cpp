@@ -1,6 +1,7 @@
 #include "translated.h"
 #include "house.h"
 #include "json.h"
+#include "layout.h"
 #include "page.h"
 #include "pictures.h"
 #include "sketch.h"
@@ -15,7 +16,7 @@ using namespace json;
 #define DIRECTORY "/UI OVERLAY CAM/PAUSE/DIRECTORY/directory"
 #define HISTORY "/UI OVERLAY CAM/END OF DAY | HISTORY"
 
-enum { LOOK = 12, ARROW = 50, CHAPTERS = 10, OUTER_ROOMS = CHAPTERS - 1, COUNTS = 4, FIRST_COUNT = 4, PLAQUE = 960, ICON = 132 };
+enum { LOOK = 12, MARKS = 60, ARROW = 50, CHAPTERS = 10, OUTER_ROOMS = CHAPTERS - 1, COUNTS = 4, FIRST_COUNT = 4, PLAQUE = 960, ICON = 132 };
 struct Chapter { const char* title; int first, rooms; };
 static const Chapter LIST[CHAPTERS] = {
     { "PANEL 1", 1, 12 }, { "PANEL 2", 13, 12 }, { "PANEL 3", 25, 12 }, { "PANEL 4", 37, 10 }, { "PANEL 5", 47, 8 },
@@ -78,7 +79,6 @@ static std::string setup()
     };
     cut_out(sign, "_ColorTex", "plaque", PLAQUE);
     cut_out(allowance, "_MainTex", "counter5", ICON);
-    cut_out(house::at(PAGE "/RED ENVELOPES/Envelope 1"), "_MainTex", "counter7", ICON);
     std::vector<std::string> titles;
     for (const Chapter& one : LIST) titles.push_back(quoted(text(call(house::part(std::string(DIRECTORY "/Panels/") + one.title + "/TEXT", "TMP_Text", "TMPro"), "get_text"))));
     std::vector<std::pair<const char*, std::string>> fonts;
@@ -100,6 +100,65 @@ static std::string blueprint()
     return object({ { "day", quoted(house::day()) }, { "days", std::to_string(house::days()) }, { "rooms", row(rooms) }, { "outer", picture(house::outer_room()) }, { "counters", row(counters) }, { "items", row(items) },
         { "plan", plan.picture ? object({ { "picture", picture(plan.picture) }, { "tile", std::to_string(layout::tile_at(plan.x, plan.z)) }, { "turned", number(plan.turned) } }) : "null" } });
 }
+
+static const char* const POP_UP = "/UI OVERLAY CAM/BLESSING TEXT POP UP/";
+static const char* const SIGILS[] = { "ORINDA ARIES", "FENN ARIES", "ARCH ARIES", "ERAJA", "CORA RICA", "MORA JAI", "VERRA", "NUANCE" };
+static const char* const ADDITIONS[] = { "West Path", "Gemstone Cavern", "Apple Orchard", "Blackbridge Grotto", "Blue Tents", "Satellite Dish" };
+static const char* const CHESS[] = { "PAWN", "KNIGHT", "BISHOP", "ROOK", "QUEEN", "KING" };
+
+static std::string seen(const std::string& path, bool boxes = false) { return sketch::view(house::parts(PAGE + path, boxes), house::eye()); }
+
+static std::string blessing(const house::Marks& now)
+{
+    std::vector<Thing> parts = house::parts(PAGE "/BLESSING MENU/Blessing Default");
+    for (Thing one : house::parts(PAGE "/BLESSING MENU/The Blessings/" + now.blessing + "/Blessing Title")) parts.push_back(one);
+    return sketch::view(parts, house::eye(), { { "TIME NUMBER", std::to_string(now.days) } });
+}
+
+static std::string curse(const house::Marks& now)
+{
+    std::vector<Thing> parts;
+    for (Thing one : house::parts(PAGE "/CURSE/Blessing Default (1)", true))
+        if (const std::string name = text(call(call(one, "get_gameObject"), "get_name")); name != "Small Box" && name.rfind("TIME", 0)) parts.push_back(one);
+    if (now.blessing == "Curse")
+        for (Thing one : house::parts(PAGE "/CURSE/Blessing Default (1)/Small Box", true)) parts.push_back(one);
+    return sketch::view(parts, house::eye(), { { "TIME NUMBER", std::to_string(now.days) } });
+}
+
+static std::string same(const house::Marks& now)
+{
+    std::string all = now.blessing + "|" + now.experiment;
+    for (const int one : { now.days, now.letters, now.chess, now.dares, (int)now.cursed }) all += "|" + std::to_string(one);
+    for (const std::vector<int>& some : { now.sigils, now.additions })
+    {
+        all += "|";
+        for (const int one : some) all += std::to_string(one);
+    }
+    return all;
+}
+
+static std::string marked(const house::Marks& now)
+{
+    const layout::Curse cursed = layout::curse(now.blessing, now.cursed);
+    const bool blessed = cursed != layout::CURSED && house::at(POP_UP + now.blessing);
+    std::vector<std::string> sigils, additions;
+    for (const int one : now.sigils) sigils.push_back(seen(std::string("/SIGILS/sigils container/") + SIGILS[one]));
+    for (const int one : now.additions) additions.push_back(seen(std::string("/PERMANENT ADDITIONS/6/") + ADDITIONS[one] + " Icon"));
+    return object({ { "letters", std::to_string(now.letters) }, { "letter", now.letters ? seen("/RED ENVELOPES/Envelope 1") : "null" }, { "sigils", row(sigils) }, { "additions", row(additions) },
+        { "chess", now.chess >= 1 && now.chess <= 6 ? seen(std::string("/CHESS/") + CHESS[now.chess - 1]) : "null" }, { "blessing", blessed ? blessing(now) : "null" },
+        { "curse", cursed == layout::CURSED ? curse(now) : "null" }, { "cursedToo", cursed == layout::CURSED_TOO ? seen("/CURSE mini", true) : "null" },
+        { "note", now.experiment.empty() ? "null" : seen("/EXPERIMENT MENU/Post It Note") }, { "dares", now.dares ? "true" : "false" } });
+}
+
+static std::string dares(const house::Marks& now)
+{
+    std::vector<Thing> parts;
+    for (Thing one : house::parts(now.dares > 4 ? PAGE "/DARES/DARE LIST BIG/5 to 8" : PAGE "/DARES/DARE LIST BIG/JUST 4"))
+        if (layout::dare_shown(text(call(call(one, "get_gameObject"), "get_name")), now.dares)) parts.push_back(one);
+    return sketch::view(parts, house::eye());
+}
+
+static std::string blessing_text(const house::Marks& now) { return sketch::view(house::parts(POP_UP + now.blessing), house::lens()); }
 
 static std::string chapter(int which)
 {
@@ -124,17 +183,20 @@ static std::string past(int day)
 
 static house::Player was;
 
-static void answer(const std::string& wish, std::string& said)
+static void answer(const std::string& wish, std::string& said, std::string& marks)
 {
     int which;
     if (wish == "hello")
     {
         said.clear();
+        marks.clear();
         was = {};
         answers = { object({ { "setup", setup() } }) };
     }
     if (sscanf(wish.c_str(), "item %d", &which) == 1)
         if (const std::vector<Thing> all = house::items(); which < (int)all.size()) answers.push_back(object({ { "item", std::to_string(which) }, { "about", sketch::item(house::about(all[which]), house::eye()) } }));
+    if (wish == "dares") answers.push_back(object({ { "sheet", object({ { "kind", quoted("dares") }, { "view", dares(house::marks()) } }) } }));
+    if (wish == "blessing") answers.push_back(object({ { "sheet", object({ { "kind", quoted("blessing") }, { "view", blessing_text(house::marks()) } }) } }));
     if (sscanf(wish.c_str(), "chapter %d", &which) == 1 && which < CHAPTERS) answers.push_back(object({ { "directory", chapter(which) } }));
     if (sscanf(wish.c_str(), "day %d", &which) == 1 && which < house::days()) answers.push_back(object({ { "past", past(which) } }));
 }
@@ -149,7 +211,7 @@ static void point()
 
 static void companion()
 {
-    static std::string said;
+    static std::string said, marks;
     static int frame;
     static bool open;
     static std::chrono::steady_clock::time_point next;
@@ -159,7 +221,7 @@ static void companion()
     if (look) open = house::open() && loaded();
     if (!open || !house::inside()) return;
     std::string wish;
-    while (page::hear(wish)) answer(wish, said);
+    while (page::hear(wish)) answer(wish, said, marks);
     const auto now = std::chrono::steady_clock::now();
     if (now >= next)
     {
@@ -170,6 +232,15 @@ static void companion()
     for (const std::string& one : answers) page::say(one);
     answers.clear();
     if (!look) return;
+    if (marks.empty() || frame % MARKS == 0)
+    {
+        const house::Marks now = house::marks();
+        if (const std::string all = same(now); all != marks)
+        {
+            marks = all;
+            answers.push_back(object({ { "marks", marked(now) } }));
+        }
+    }
     const std::string news = object({ { "blueprint", blueprint() } });
     if (news == said) return;
     said = news;

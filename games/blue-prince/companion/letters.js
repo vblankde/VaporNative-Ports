@@ -58,6 +58,18 @@ async function sign(text, font, size, color) {
   return letter(sheet, edge, [x - edge, sheet.height - y - height - edge, wide, high], [0, 0, wide * scale, high * scale], color, 0, font.weight);
 }
 
+function tinted(sheet, color) {
+  const canvas = surface(sheet.width, sheet.height);
+  const pen = canvas.getContext("2d");
+  pen.drawImage(sheet, 0, 0);
+  pen.globalCompositeOperation = "multiply";
+  pen.fillStyle = color;
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.globalCompositeOperation = "destination-in";
+  pen.drawImage(sheet, 0, 0);
+  return canvas;
+}
+
 async function draw({ pictures: shapes = [], texts = [] }, width, height, most, low = false) {
   const points = shapes.flatMap(([, x, y, ax, ay, bx, by]) => [[x, y], [ax, ay], [bx, by], [ax + bx - x, ay + by - y]]);
   for (const { glyphs } of texts) for (const [, , , , x, y, ax, ay] of glyphs) points.push([x, y], [ax, ay]);
@@ -67,12 +79,14 @@ async function draw({ pictures: shapes = [], texts = [] }, width, height, most, 
   const [left, right, top, bottom] = sides;
   const scale = Math.min(most, width / (right - left), height / (bottom - top));
   const x0 = (width - (left + right) * scale) / 2, y0 = low ? height - bottom * scale : (height - (top + bottom) * scale) / 2;
-  const sheets = await Promise.all([...shapes.map(one => picture(one[0])), ...texts.map(one => picture(one.picture))]);
+  const sheets = await Promise.all([...shapes.map(one => one[0] && picture(one[0])), ...texts.map(one => picture(one.picture))]);
   const pen = canvas.getContext("2d");
-  shapes.forEach(([, x, y, ax, ay, bx, by], k) => {
-    if (!sheets[k]) return;
+  shapes.forEach(([name, x, y, ax, ay, bx, by, tint = "#ffffff"], k) => {
+    if (name && !sheets[k]) return;
     pen.setTransform((ax - x) * scale, (ay - y) * scale, (bx - x) * scale, (by - y) * scale, x0 + x * scale, y0 + y * scale);
-    pen.drawImage(sheets[k], 0, 0, 1, 1);
+    pen.fillStyle = tint;
+    if (!name) pen.fillRect(0, 0, 1, 1);
+    else pen.drawImage(tint === "#ffffff" ? sheets[k] : tinted(sheets[k], tint), 0, 0, 1, 1);
   });
   pen.resetTransform();
   texts.forEach(({ depth, color, glyphs }, k) => {
@@ -83,5 +97,30 @@ async function draw({ pictures: shapes = [], texts = [] }, width, height, most, 
       pen.drawImage(letter(sheet, depth, from, to, color), Math.floor(to[0]), Math.floor(to[1]));
     }
   });
+  return canvas;
+}
+
+function edges(canvas) {
+  const { width, height } = canvas;
+  const seen = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+  let left = width, right = 0, top = height, bottom = 0;
+  for (let k = 3; k < seen.length; k += 4) {
+    if (seen[k] < 24) continue;
+    const x = (k >> 2) % width, y = Math.floor((k >> 2) / width);
+    left = Math.min(left, x);
+    right = Math.max(right, x + 1);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + 1);
+  }
+  return [left, top, right - left, bottom - top];
+}
+
+async function trimmed(view, width, height) {
+  const [, , wide, high] = edges(await draw(view, width, height, Infinity));
+  const grown = Math.max(1, Math.min(width / wide, height / high));
+  const whole = await draw(view, width * grown, height * grown, Infinity);
+  const [left, top, across, down] = edges(whole);
+  const canvas = surface(width, height);
+  canvas.getContext("2d").drawImage(whole, left, top, across, down, (width - across) / 2, (height - down) / 2, across, down);
   return canvas;
 }

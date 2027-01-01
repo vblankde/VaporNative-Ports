@@ -1,8 +1,9 @@
-const COLUMNS = 5, ROWS = 9, CELL = 104.3, PAST_CELL = 102, ROOM = 10, FIRST = 15, NOWHERE = -1;
+const COLUMNS = 5, ROWS = 9, CELL = 104.3, PAST_CELL = 102, ROOM = 10, FIRST = 15, NOWHERE = -1, WIDE = 308;
+const PAPER_LEFT = -0.107, PAPER_RIGHT = 1.21, PAPER_TOP = -0.108, PAPER_BOTTOM = 1.124;
 const COUNTS = ["Total Rooms:", "Rank Reached:", "Steps Taken:", "Items Found:"];
 const at = id => document.getElementById(id);
 const pages = ["blueprint", "directory", "past"].map(at);
-let fonts, titles, state, here = 2;
+let fonts, titles, state, added, here = 2;
 let room = NOWHERE, item = NOWHERE, chapter = 0;
 let turn = Promise.resolve();
 
@@ -92,7 +93,7 @@ function pickItem(which) {
   item = which;
   at("items").classList.toggle("asked", item !== NOWHERE);
   [...at("items").children].forEach((one, k) => one.classList.toggle("picked", k === item));
-  if (item === NOWHERE) at("about").replaceChildren();
+  if (item === NOWHERE) at("about").replaceChildren(...added ? [added] : []);
   else game.tell(`item ${item}`);
 }
 
@@ -120,6 +121,109 @@ async function drawBlueprint(news) {
   if (changed("day")) work.push(words(state.day.replace(/<[^>]*>/g, ""), "day", 42, "#d9ebf5").then(day => at("today").replaceChildren(day)));
   await Promise.all(work);
   if (pages.every(page => page.hidden)) show("blueprint");
+}
+
+async function drawAdded(all) {
+  if (!all.length) return null;
+  const box = element("added"), plate = element("words plate");
+  plate.append(await words("PERMANENT ADDITIONS", "note", 16, "#fff", { gap: 1 }));
+  const icons = await Promise.all(all.map(one => trimmed(one, 63, 76)));
+  icons.forEach(one => one.className = "icon");
+  box.append(...icons, plate);
+  box.addEventListener("click", () => openAdditions(all));
+  return box;
+}
+
+async function drawNote(view, width) {
+  const wide = width / (PAPER_RIGHT - PAPER_LEFT), high = wide / 1.05;
+  const left = -PAPER_LEFT * wide, top = -PAPER_TOP * high;
+  const canvas = surface(width, (PAPER_BOTTOM - PAPER_TOP) * high);
+  const pen = canvas.getContext("2d");
+  const at = (x, y) => [left + x * wide, top + y * high];
+  pen.beginPath();
+  pen.moveTo(...at(PAPER_LEFT, -0.045));
+  pen.lineTo(...at(1.038, PAPER_TOP));
+  pen.lineTo(...at(1.122, 0.738));
+  pen.quadraticCurveTo(...at(1.15, 0.9), ...at(PAPER_RIGHT, 1.059));
+  pen.quadraticCurveTo(...at(0.6, 1.075), ...at(0, PAPER_BOTTOM));
+  pen.closePath();
+  const shine = pen.createLinearGradient(...at(1, 0), ...at(0.2, 1));
+  shine.addColorStop(0, "#67c068");
+  shine.addColorStop(1, "#7bda7c");
+  pen.fillStyle = shine;
+  pen.fill();
+  pen.lineWidth = Math.max(1.5, width / 200);
+  pen.strokeStyle = "#16301c";
+  pen.stroke();
+  pen.drawImage(await trimmed(view, wide, high), left, top, wide, high);
+  canvas.className = "note";
+  return canvas;
+}
+
+function put(box, left, top) {
+  box.style.left = `${left}px`;
+  box.style.top = `${top}px`;
+  return box;
+}
+
+async function drawEffects({ blessing, curse, cursedToo, note }) {
+  const main = blessing || curse;
+  const card = note ? 156 : cursedToo ? 170 : main ? 208 : WIDE;
+  const below = main || cursedToo;
+  const parts = [];
+  if (note) {
+    const paper = put(await drawNote(note, WIDE - card - 2), card + 9, below ? 4 : (WIDE - card) / 2 + 4);
+    paper.addEventListener("click", () => openNote(note));
+    parts.push(paper);
+  }
+    if (main) {
+    const high = cursedToo ? 76 : Math.min(WIDE - card - 14, 110);
+    const one = put(await trimmed(main, WIDE, high), 0, card + 14);
+    if (blessing) one.addEventListener("click", () => game.tell("blessing"));
+    parts.push(one);
+  }
+  if (cursedToo) parts.push(put(await trimmed(cursedToo, WIDE, 42), 0, card + 14 + (main ? 80 : 30)));
+  const page = at("blueprint");
+  page.classList.toggle("marked", parts.length > 0);
+  page.style.setProperty("--card", `${card}px`);
+  page.style.setProperty("--down", `${below ? 0 : (WIDE - card) / 2}px`);
+  page.style.setProperty("--right", `${note ? 0 : (WIDE - card) / 2}px`);
+  at("effects").replaceChildren(...parts);
+}
+
+async function drawMarks(news) {
+  const [pieces, signs, figure, icons] = await Promise.all([
+    Promise.all(Array.from({ length: news.letters }, () => trimmed(news.letter, 40, 22))),
+    Promise.all(news.sigils.map(one => trimmed(one, 22, 40))),
+    news.chess ? trimmed(news.chess, 168, 44) : null,
+    drawAdded(news.additions),
+  ]);
+  await drawEffects(news);
+  added = icons;
+  at("letters").replaceChildren(...pieces);
+  at("sigils").replaceChildren(...signs);
+  at("chess").replaceChildren(...figure ? [figure] : []);
+  at("dares").hidden = !news.dares;
+  if (item === NOWHERE) at("about").replaceChildren(...added ? [added] : []);
+}
+
+function open(box) {
+  at("sheet").replaceChildren(box);
+  at("sheet").hidden = false;
+}
+
+async function openSheet(kind, view, width, height) {
+  const box = element(kind);
+  box.append(await trimmed(view, width, height));
+  open(box);
+}
+
+async function openNote(view) { open(await drawNote(view, 510)); }
+
+async function openAdditions(all) {
+  const box = element("additions");
+  box.append(...await Promise.all(all.map(one => trimmed(one, 200, 200))));
+  open(box);
 }
 
 async function drawDirectory({ chapter: now, first, outer, rooms }) {
@@ -193,6 +297,8 @@ function heard(text) {
     if (news.blueprint) await drawBlueprint(news.blueprint);
     if (news.directory) await drawDirectory(news.directory);
     if (news.past) await drawPast(news.past);
+    if (news.marks) await drawMarks(news.marks);
+    if (news.sheet) await openSheet(news.sheet.kind, news.sheet.view, 470, news.sheet.kind === "dares" ? 640 : 420);
     if (news.about) await drawAbout(news.item, news.about);
   });
 }
@@ -205,5 +311,7 @@ at("map").addEventListener("click", event => {
 });
 at("earlier").addEventListener("click", () => state.days && game.tell(`day ${state.days - 1}`));
 at("toRooms").addEventListener("click", () => game.tell(`chapter ${chapter}`));
+at("dares").addEventListener("click", () => game.tell("dares"));
+at("sheet").addEventListener("click", () => at("sheet").hidden = true);
 at("leave").addEventListener("click", () => show("blueprint"));
 game.tell("hello");

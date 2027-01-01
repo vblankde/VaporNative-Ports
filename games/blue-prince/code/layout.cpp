@@ -60,4 +60,18 @@ std::string layout::closer(const std::string& words)
     return all;
 }
 
+bool layout::decorative(const std::string& part) { return part.rfind("shadow", 0) == 0 || part.rfind("BackDrop", 0) == 0 || part.rfind("FRAME TEMPLATE", 0) == 0; }
+
+bool layout::dare_shown(const std::string& part, int dares)
+{
+    const bool one = part.rfind("DARE ", 0) == 0 || part.rfind("list ", 0) == 0;
+    return !one || !isdigit((unsigned char)part.back()) || part.back() - '0' <= dares;
+}
+
+Curse layout::curse(const std::string& blessing, bool always)
+{
+    if (blessing == "Curse" || (always && blessing.size() < 2)) return CURSED;
+    return always ? CURSED_TOO : NO_CURSE;
+}
+
 std::string layout::room_name(const std::string& listed) { return listed.find("QUARTERS") == std::string::npos ? listed : "SERVANT'S QUARTERS"; }

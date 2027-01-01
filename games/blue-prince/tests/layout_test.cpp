@@ -37,5 +37,23 @@ int main()
     CHECK(closer("\n\nOnce\nper day\n\n\n\nTomorrow\n") == "Once\nper day\n\nTomorrow");
     CHECK(closer("Once per day") == "Once per day");
     CHECK(closer("").empty());
+
+    CHECK(decorative("shadow (1)"));
+    CHECK(decorative("BackDrop (2)"));
+    CHECK(decorative("FRAME TEMPLATE (2)"));
+    CHECK(!decorative("Monk Art"));
+
+    CHECK(dare_shown("DARE 6", 6));
+    CHECK(!dare_shown("DARE 7", 6));
+    CHECK(!dare_shown("list 8", 7));
+    CHECK(dare_shown("DARE LIST", 1));
+    CHECK(dare_shown("Intro Text", 1));
+
+    CHECK(curse("Curse", false) == CURSED);
+    CHECK(curse(" ", true) == CURSED);
+    CHECK(curse("", true) == CURSED);
+    CHECK(curse("Monk", true) == CURSED_TOO);
+    CHECK(curse("Monk", false) == NO_CURSE);
+    CHECK(curse(" ", false) == NO_CURSE);
     return finished();
 }

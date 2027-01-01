@@ -48,7 +48,15 @@ std::string sketch::font(const std::string& path)
         { "top", number(get<float>(face, "m_AscentLine")) }, { "bottom", number(get<float>(face, "m_DescentLine")) }, { "letters", row(letters) } });
 }
 
-static std::string drawn(const std::string& picture, Thing mesh, Flat flat)
+static std::string shade(const Color& one)
+{
+    char text[16];
+    const auto part = [](float value) { return (int)(std::min(1.0f, std::max(0.0f, value)) * 255); };
+    snprintf(text, sizeof text, "#%02x%02x%02x", part(one.r), part(one.g), part(one.b));
+    return quoted(text);
+}
+
+static std::string drawn(const std::string& picture, Thing mesh, Flat flat, const std::string& tint = "")
 {
     const Bounds size = call<Bounds>(mesh, "get_bounds");
     const float right = size.center.x - size.half.x, left = size.center.x + size.half.x, top = size.center.z - size.half.z, bottom = size.center.z + size.half.z;
@@ -59,6 +67,7 @@ static std::string drawn(const std::string& picture, Thing mesh, Flat flat)
         all.push_back(number(at.x));
         all.push_back(number(at.y));
     }
+    if (!tint.empty()) all.push_back(tint);
     return row(all);
 }
 
@@ -75,13 +84,7 @@ std::string sketch::building(const std::vector<Piece>& pieces)
 
 static bool written(Thing part) { return !strncmp(il2cpp_class_get_name(il2cpp_object_get_class(part)), "TextMeshPro", 11); }
 
-static std::string color(Thing words)
-{
-    const Color one = call<Color>(words, "get_color");
-    char text[16];
-    snprintf(text, sizeof text, "#%02x%02x%02x", (int)(one.r * 255), (int)(one.g * 255), (int)(one.b * 255));
-    return quoted(text);
-}
+static std::string color(Thing words) { return shade(call<Color>(words, "get_color")); }
 
 template <typename T>
 static T inside(const char* holder, Il2CppClass* kind, const char* name) { return *(const T*)(holder + il2cpp_field_get_offset(field(kind, name)) - HEADER); }
@@ -148,4 +151,44 @@ std::string sketch::item(const std::vector<Thing>& parts, Spot eye)
         ask<void>(type("Object", "UnityEngine"), "DestroyImmediate", call(copy, "get_gameObject"));
     }
     return object({ { "size", number(call<float>(*first, "get_fontSize") / 10) }, { "pictures", row(signs) }, { "texts", row(texts) } });
+}
+
+static bool has(Thing material, const char* name) { return call<bool>(material, "HasProperty", ask<int32_t>(type("Shader", "UnityEngine"), "PropertyToID", words(name))); }
+
+Thing sketch::sheet(Thing material)
+{
+    Thing found = has(material, "_MainTex") ? call(material, "GetTexture", words("_MainTex")) : 0;
+    return found && alive(found) ? found : 0;
+}
+
+std::string sketch::view(const std::vector<Thing>& parts, Spot eye, const std::map<std::string, std::string>& changed)
+{
+    std::vector<std::pair<float, std::string>> shapes;
+    std::vector<std::string> texts;
+    for (Thing part : parts)
+    {
+        Thing where = call(part, "get_transform");
+        const Flat flat = [&](Spot at) -> Point {
+            const Spot place = call<Spot>(where, "TransformPoint", at);
+            return { (place.x - eye.x) / (place.z - eye.z), (eye.y - place.y) / (place.z - eye.z) };
+        };
+        if (!written(part))
+        {
+            Thing mesh = call(part, "get_sharedMesh"), material = call(call(part, "GetComponent", unity("MeshRenderer")), "get_sharedMaterial"), texture = sheet(material);
+            const Spot middle = call<Spot>(where, "TransformPoint", call<Bounds>(mesh, "get_bounds").center);
+            const std::string tint = has(material, "_Color") ? shade(call<Color>(material, "GetColor", words("_Color"))) : quoted("#ffffff");
+            shapes.push_back({ middle.z, drawn(texture ? pictures::shape(mesh, texture, "mark " + text(call(mesh, "get_name"))) : "", mesh, flat, tint) });
+            continue;
+        }
+        Thing copy = copied(part);
+        const auto other = changed.find(text(call(call(part, "get_gameObject"), "get_name")));
+        if (other != changed.end()) call<void>(copy, "set_text", words(other->second));
+        call<void>(copy, "ForceMeshUpdate", true, true);
+        letters(copy, flat, texts);
+        ask<void>(type("Object", "UnityEngine"), "DestroyImmediate", call(copy, "get_gameObject"));
+    }
+    std::stable_sort(shapes.begin(), shapes.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    std::vector<std::string> signs;
+    for (const auto& one : shapes) signs.push_back(one.second);
+    return object({ { "pictures", row(signs) }, { "texts", row(texts) } });
 }
