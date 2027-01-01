@@ -46,7 +46,40 @@ public sealed class KeptPictureTests
 
             panel.renderingWidth = 1240;
             panel.renderingHeight = 1080;
-            Frames(steps, 2);
+            Frames(steps, 15);
+            Assert.True(presentation.Ready);
+        }
+        finally
+        {
+            panel.renderingWidth = panel.renderingHeight = 0;
+            presentation.Dispose();
+        }
+    }
+
+    [Fact]
+    public void Unity_connects_the_panel_without_anything_being_drawn()
+    {
+        var panel = Display.displays[1];
+        int before = panel.Connections;
+        var presentation = WithSurface(() => true);
+        try
+        {
+            panel.renderingWidth = panel.renderingHeight = 16;
+            var steps = presentation.Bringup();
+            for (int frame = 0; frame < 150; frame++)
+            {
+                steps.MoveNext();
+                Assert.False(presentation.Ready);
+                Assert.False(presentation.Camera != null && presentation.Camera.enabled);
+                Assert.False(presentation.OverlayCamera != null && presentation.OverlayCamera.enabled);
+            }
+            Assert.Equal(before + 1, panel.Connections);
+
+            panel.renderingWidth = 1240;
+            panel.renderingHeight = 1080;
+            Frames(steps, 5);
+            Assert.False(presentation.Ready);
+            Frames(steps, 10);
             Assert.True(presentation.Ready);
         }
         finally
