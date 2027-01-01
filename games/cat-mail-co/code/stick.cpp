@@ -1,4 +1,5 @@
 #include "stick.h"
+#include "cursor.h"
 #include "translated.h"
 #include "game.h"
 
@@ -46,4 +47,9 @@ static void at_any_frame_rate(void (*original)(S*), S* s)
 
 void g_6cdcc0(S* s) { at_any_frame_rate(o_6cdcc0, s); }
 void g_6d6170(S* s) { at_any_frame_rate(o_6d6170, s); }
-void g_6d6b40(S* s) { at_any_frame_rate(o_6d6b40, s); }
+void g_6d6b40(S* s)
+{
+    game::Thing player = (game::Thing)s->r[1];
+    at_any_frame_rate(o_6d6b40, s);
+    cursor::update(player);
+}
