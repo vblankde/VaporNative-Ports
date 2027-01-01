@@ -144,10 +144,10 @@ static std::string marked(const house::Marks& now)
     std::vector<std::string> sigils, additions;
     for (const int one : now.sigils) sigils.push_back(seen(std::string("/SIGILS/sigils container/") + SIGILS[one]));
     for (const int one : now.additions) additions.push_back(seen(std::string("/PERMANENT ADDITIONS/6/") + ADDITIONS[one] + " Icon"));
-    return object({ { "letters", std::to_string(now.letters) }, { "letter", now.letters ? seen("/RED ENVELOPES/Envelope 1") : "null" }, { "sigils", row(sigils) }, { "additions", row(additions) },
+    return object({ { "letters", std::to_string(now.letters) }, { "letter", now.letters ? seen("/RED ENVELOPES/Envelope 1") : "null" }, { "sigils", row(sigils) }, { "additions", row(additions) }, { "sign", additions.empty() ? "null" : seen("/PERMANENT ADDITIONS/TEXT") },
         { "chess", now.chess >= 1 && now.chess <= 6 ? seen(std::string("/CHESS/") + CHESS[now.chess - 1]) : "null" }, { "blessing", blessed ? blessing(now) : "null" },
         { "curse", cursed == layout::CURSED ? curse(now) : "null" }, { "cursedToo", cursed == layout::CURSED_TOO ? seen("/CURSE mini", true) : "null" },
-        { "note", now.experiment.empty() ? "null" : seen("/EXPERIMENT MENU/Post It Note") }, { "dares", now.dares ? "true" : "false" } });
+        { "note", now.experiment.empty() ? "null" : seen("/EXPERIMENT MENU/Post It Note") }, { "dares", now.dares ? seen("/DARES/DARE LIST open/paper/Controller (dare)/Intro Text") : "null" } });
 }
 
 static std::string dares(const house::Marks& now)

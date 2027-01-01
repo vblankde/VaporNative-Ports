@@ -123,10 +123,10 @@ async function drawBlueprint(news) {
   if (pages.every(page => page.hidden)) show("blueprint");
 }
 
-async function drawAdded(all) {
+async function drawAdded(all, sign) {
   if (!all.length) return null;
   const box = element("added"), plate = element("words plate");
-  plate.append(await words("PERMANENT ADDITIONS", "note", 16, "#fff", { gap: 1 }));
+  plate.append(await trimmed(sign, 176, 15));
   const icons = await Promise.all(all.map(one => trimmed(one, 63, 76)));
   icons.forEach(one => one.className = "icon");
   box.append(...icons, plate);
@@ -196,13 +196,14 @@ async function drawMarks(news) {
     Promise.all(Array.from({ length: news.letters }, () => trimmed(news.letter, 40, 22))),
     Promise.all(news.sigils.map(one => trimmed(one, 22, 40))),
     news.chess ? trimmed(news.chess, 168, 44) : null,
-    drawAdded(news.additions),
+    drawAdded(news.additions, news.sign),
   ]);
   await drawEffects(news);
   added = icons;
   at("letters").replaceChildren(...pieces);
   at("sigils").replaceChildren(...signs);
   at("chess").replaceChildren(...figure ? [figure] : []);
+  if (news.dares) at("dares").replaceChildren(await trimmed(news.dares, 152, 26));
   at("dares").hidden = !news.dares;
   if (item === NOWHERE) at("about").replaceChildren(...added ? [added] : []);
 }

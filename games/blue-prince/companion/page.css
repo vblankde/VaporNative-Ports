@@ -36,7 +36,7 @@ img, canvas { display: block; }
 #sigils { left: 824px; top: 930px; width: 98px; height: 88px; display: grid; gap: 4px 3px; grid-template-columns: repeat(4, 22px); grid-auto-rows: 42px; }
 #dares { left: 738px; top: 1036px; width: 190px; height: 48px; color: #2b5f8c; background: #6fbde2; box-shadow: 0 -3px 6px #0d2b5960; transform: rotate(-2deg); }
 #dares[hidden], #sheet[hidden] { display: none; }
-#dares .words { height: 40px; }
+#dares canvas { display: block; margin: 9px auto; }
 #sheet { left: 660px; top: 59px; width: 528px; height: 962px; z-index: 3; display: flex; align-items: center; justify-content: center; background: #0d2b59b0; }
 #sheet > div { padding: 24px; box-shadow: 5px 7px 0 #0d2b5980; transform: none; }
 #sheet .dares { background: #a5a8ad; }
