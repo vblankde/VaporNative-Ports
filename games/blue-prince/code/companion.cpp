@@ -33,6 +33,7 @@ static const Label LABELS[] = {
 
 void o_1f68620(S*);
 void keep_pace();
+void keep_graphics();
 
 static std::deque<std::string> answers;
 
@@ -216,7 +217,11 @@ static void companion()
     static bool open;
     static std::chrono::steady_clock::time_point next;
     const bool look = ++frame % LOOK == 0;
-    if (look) keep_pace();
+    if (look)
+    {
+        keep_pace();
+        keep_graphics();
+    }
     if (!page::open()) return;
     if (look) open = house::open() && loaded();
     if (!open || !house::inside()) return;
