@@ -16,10 +16,10 @@
 #include "utils/Memory.h"
 #include "utils/StringUtils.h"
 #include "vm/Exception.h"
-#include "vm/LastError.h"
 #include "vm/Path.h"
 #include "vm/Thread.h"
 #include <algorithm>
+#include <cerrno>
 #include <climits>
 #include <linux/futex.h>
 #include <new>
@@ -39,6 +39,7 @@ void* windows_function(const std::string& module, const std::string& name);
 extern "C" void GC_dirty_inner(const void*);
 extern "C" void current_folder(S* s);
 bool ves_icall_System_Threading_ThreadPool_InitializeVMTp(bool*);
+void add_display();
 
 struct Text
 {
@@ -164,7 +165,7 @@ void file_open(S* s)
 
 static int32_t file_result(int error)
 {
-    vm::LastError::SetLastError(error);
+    errno = error;
     return !error;
 }
 static int32_t close_file(os::FileHandle* file)
@@ -195,7 +196,7 @@ static int32_t read_file(os::FileHandle* file, char* to, uint32_t size, uint32_t
     return file_result(error);
 }
 static uint32_t file_kind(os::FileHandle* file) { return os::File::GetFileType(file); }
-static uint32_t last_error() { return vm::LastError::GetLastError(); }
+static uint32_t last_error() { return errno; }
 
 enum Slot : uint32_t { NO_SLOT, THREAD, THREAD_DATA, SYSTEM_THREAD };
 static void* thread_slot(uint32_t slot)
@@ -304,4 +305,5 @@ extern "C" void game_loaded()
     for (const auto& one : values) *(const void**)(guest + one.at) = one.value;
     os::EventHandle event(0);
     memcpy(guest + 0x35b0bf8, *(void***)&event, 8 * sizeof(void*));
+    add_display();
 }
