@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1240">
+<title>Blue Prince</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main id="blueprint" hidden>
+  <div class="paper"></div>
+  <div id="map"></div>
+  <div id="me" hidden></div>
+  <div id="estate" class="words" data-font="note" data-size="19" data-gap="6.5">MOUNT HOLLY ESTATE</div>
+  <div id="heading" class="words" data-font="title" data-size="47" data-line=".12">BLUEPRINT</div>
+  <button id="earlier"><span class="words" data-font="back" data-size="62">&lt;&lt;</span><span id="today"></span></button>
+  <div id="card"></div>
+  <div id="counters"></div>
+  <div id="stock" class="words" data-font="title" data-size="42" data-line=".12">INVENTORY</div>
+  <div id="items"></div>
+  <div id="about"></div>
+  <div id="outer"></div>
+  <button id="toRooms" class="button"><span class="words" data-font="button" data-size="23">ROOM</span><span class="words" data-font="button" data-size="23">DIRECTORY</span></button>
+</main>
+<main id="directory" hidden>
+  <div id="plaque"></div>
+  <div id="holly" class="words" data-font="serif" data-size="19" data-gap="9.5">MOUNT HOLLY</div>
+  <div id="sign" class="words" data-font="modern" data-size="50">DIRECTORY</div>
+  <nav id="chapters"></nav>
+  <button id="leave" class="strip"><span class="words" data-font="serif" data-size="30">EXIT</span></button>
+  <div id="plans"></div>
+</main>
+<main id="past" hidden></main>
+<script src="letters.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

@@ -7,9 +7,8 @@
 
 using namespace game;
 using namespace house;
-using draw::Piece;
-using draw::Spot;
-using draw::Turned;
+using sketch::Piece;
+using sketch::Spot;
 
 #define PAGE "/UI OVERLAY CAM/MENU/Blue Print "
 #define INSPECT PAGE "/TEXT/INVENTORY INSPECT"
@@ -20,10 +19,13 @@ using draw::Turned;
 #define PRINCE "/__SYSTEM/FPS Home/FPSController - Prince"
 
 enum { DAY_SIZE = 70 };
-struct Place { float x, y, z; };
 struct Kept { Thing thing; Il2CppGCHandle handle; };
 
-static const char* const COUNTER[] = { "Steps #", "THE BASIC 3/Key#", "THE BASIC 3/Gem#", "THE BASIC 3/Gold#" };
+enum { RED_LETTERS = 7, RED_COUNTER = COUNTERS - 1 };
+static const char* const COUNTER[][2] = {
+    { "top items/Steps #", "" }, { "top items/THE BASIC 3/Key#", "" }, { "top items/THE BASIC 3/Gem#", "" }, { "top items/THE BASIC 3/Gold#", "" },
+    { "top items/DICE/Dice#", "top items/DICE" }, { "Just Allowance/allowance#", "Just Allowance" }, { "Just Stars/Starr#", "Just Stars" },
+};
 
 static Thing find(const std::string& path)
 {
@@ -74,15 +76,13 @@ static std::string tile(int number)
     return GRID "/Tile " + name + "/Map Tile " + name;
 }
 
-bool house::open() { return ask(type("GameObject", "UnityEngine"), "Find", words(PAGE)) && at(PRINCE); }
+bool house::open() { return inside() || (ask(type("GameObject", "UnityEngine"), "Find", words(PAGE)) && at(PRINCE)); }
 
 bool house::inside()
 {
     Thing prince = kept[PRINCE].thing;
     return prince && alive(prince);
 }
-
-Thing house::map() { return part("/UI OVERLAY CAM/Map HOlder/Map Camera", "Camera"); }
 
 Thing house::room(int number) { return number >= 0 && number < TILES && on(tile(number)) ? picture(tile(number)) : 0; }
 
@@ -110,33 +110,35 @@ Plan house::plan()
         if (!on(path) || text(get(machine(path), "activeStateName")) != "Hover") continue;
         Thing target = get(variable(machine("/__SYSTEM/THE GRID", "GRID DATA"), "gameObjectVariables", "TargetTile-Gameobject"), "value");
         if (!target || !alive(target)) return {};
-        const Place at = call<Place>(call(target, "get_transform"), "get_position");
+        const Spot at = call<Spot>(call(target, "get_transform"), "get_position");
         return { picture(path), at.x, at.z, (float)get<int32_t>(variable(machine(DRAFT "/PLAN MANAGEMENT"), "intVariables", "PLAN" + name + " - ROTATION AMOUNT"), "value") };
     }
     return {};
 }
 
-static std::string mark(const void* thing) { return std::to_string((uintptr_t)thing) + " "; }
-
-std::string house::looks()
-{
-    std::string all = day() + mark(outer_room());
-    for (int k = 0; k < TILES; k++) all += mark(room(k));
-    for (int k = 0; k < COUNTERS; k++) all += counter(k) + " ";
-    for (Thing item : items()) all += mark(item);
-    return all;
-}
-
 Player house::player()
 {
     Thing where = call(at(PRINCE), "get_transform");
-    const Place now = call<Place>(where, "get_position"), turned = call<Place>(where, "get_eulerAngles");
+    const Spot now = call<Spot>(where, "get_position"), turned = call<Spot>(where, "get_eulerAngles");
     return { now.x, now.z, turned.y };
 }
 
 std::string house::day() { return label(PAGE "/TEXT/DAY NUMBER"); }
 
-std::string house::counter(int which) { return label(std::string(PAGE "/Standard Items/top items/") + COUNTER[which]); }
+static Counter letters()
+{
+    int found = 0;
+    for (int k = 1; k <= RED_LETTERS; k++) found += on(PAGE "/RED ENVELOPES/Envelope " + std::to_string(k));
+    return { found > 0, std::to_string(found) };
+}
+
+Counter house::counter(int which)
+{
+    if (which == RED_COUNTER) return letters();
+    const std::string shelf = PAGE "/Standard Items/", holder = COUNTER[which][1];
+    if (!holder.empty() && !on(shelf + holder)) return { false, "" };
+    return { true, label(shelf + COUNTER[which][0]) };
+}
 
 static Thing proxy(const std::string& path, const char* kind, const char* name)
 {
@@ -229,7 +231,7 @@ static void collect(Thing place, const facade::Day& day, std::vector<Piece>& all
     {
         const std::string other = facade::swapped(text(call(owner, "get_name")), day);
         Thing mesh = other.empty() ? call(holder, "get_sharedMesh") : mesh_named(other), drawn = call(owner, "GetComponent", type_of(type("MeshRenderer", "UnityEngine")));
-        if (alive(mesh) && call<bool>(drawn, "get_enabled")) all.push_back({ mesh, call(drawn, "get_sharedMaterial"), call<Spot>(place, "get_position"), call<Spot>(place, "get_lossyScale"), call<Turned>(place, "get_rotation") });
+        if (alive(mesh) && call<bool>(drawn, "get_enabled")) all.push_back({ mesh, call(call(drawn, "get_sharedMaterial"), "get_mainTexture"), place });
     }
     for (int32_t k = 0; k < call<int32_t>(place, "get_childCount"); k++)
     {
@@ -250,6 +252,6 @@ std::vector<Piece> house::building(int day)
     std::vector<Piece> all;
     for (const std::string& group : { std::string("StandardEntrance"), std::string(facade::size(one.rooms)), std::to_string(one.prefix), std::to_string(one.house), std::to_string(one.suffix) })
         if (Thing place = facade::around_the_page(group) ? 0 : at(HISTORY "/House Graphics/" + group)) collect(call(place, "get_transform"), one, all);
-    std::stable_sort(all.begin(), all.end(), [](const Piece& a, const Piece& b) { return a.at.z > b.at.z; });
+    std::stable_sort(all.begin(), all.end(), [](const Piece& a, const Piece& b) { return call<Spot>(a.place, "get_position").z > call<Spot>(b.place, "get_position").z; });
     return all;
 }
