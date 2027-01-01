@@ -1,6 +1,7 @@
 {
   "id": "blue-prince",
-  "launcher": 12,
+  "launcher": 13,
+  "converter": "0.1.0",
   "runtimeStorageKey": "bp",
   "displayName": "Blue Prince",
   "artFocus": 0.5,
