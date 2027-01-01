@@ -1,6 +1,7 @@
 {
   "id": "cat-mail-co",
-  "launcher": 11,
+  "launcher": 13,
+  "converter": "0.1.0",
   "runtimeStorageKey": "cm",
   "displayName": "Cat Mail Co.",
   "artFocus": 0.5,
