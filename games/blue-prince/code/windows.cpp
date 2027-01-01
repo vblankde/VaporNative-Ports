@@ -40,6 +40,7 @@ extern "C" void GC_dirty_inner(const void*);
 extern "C" void current_folder(S* s);
 bool ves_icall_System_Threading_ThreadPool_InitializeVMTp(bool*);
 void add_display();
+void start_before_copying();
 
 struct Text
 {
@@ -306,4 +307,5 @@ extern "C" void game_loaded()
     os::EventHandle event(0);
     memcpy(guest + 0x35b0bf8, *(void***)&event, 8 * sizeof(void*));
     add_display();
+    start_before_copying();
 }
