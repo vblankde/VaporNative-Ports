@@ -3,6 +3,8 @@
 #include "il2cpp-object-internals.h"
 #include "codegen/il2cpp-codegen.h"
 #include "gc/GCHandle.h"
+#include "gc/GarbageCollector.h"
+#include "gc/gc_wrapper.h"
 #include "icalls/mscorlib/System.Threading/NativeEventCalls.h"
 #include "icalls/mscorlib/System.Threading/Thread.h"
 #include "icalls/mscorlib/System.Threading/WaitHandle.h"
@@ -11,6 +13,7 @@
 #include "os/File.h"
 #include "os/Locale.h"
 #include "os/Thread.h"
+#include "utils/Memory.h"
 #include "utils/StringUtils.h"
 #include "vm/Exception.h"
 #include "vm/LastError.h"
@@ -19,7 +22,6 @@
 #include <algorithm>
 #include <climits>
 #include <linux/futex.h>
-#include <malloc.h>
 #include <new>
 #include <sched.h>
 #include <string>
@@ -34,8 +36,8 @@ enum { RAX = 0, RCX = 1, RDX = 2, RSP = 4, R8 = 8, R9 = 9 };
 extern "C" uint8_t* guest;
 extern "C" void die(const char* why, unsigned long at);
 void* windows_function(const std::string& module, const std::string& name);
-extern "C" void* GC_malloc_atomic(size_t);
-extern "C" void* GC_malloc(size_t);
+extern "C" void GC_dirty_inner(const void*);
+extern "C" void current_folder(S* s);
 bool ves_icall_System_Threading_ThreadPool_InitializeVMTp(bool*);
 
 struct Text
@@ -238,11 +240,51 @@ static void system_info(void* to)
 static int32_t host_name(char* to, int32_t size) { return gethostname(to, size); }
 static void* some_memory(uint32_t flags, size_t size) { return flags & 0x40 ? calloc(1, size) : malloc(size); }
 static void* let_go(void* memory) { free(memory); return 0; }
-static void* aligned(size_t size, size_t step) { return memalign(step, size); }
 static uint64_t nothing_there() { return 0; }
+
+static const RuntimeMethod* method_at(uint32_t at) { return *(const RuntimeMethod**)(guest + at); }
+
+extern "C" void find_type(S* s) { s->r[RAX] = (uint64_t)il2cpp_codegen_get_type(A(String_t*, RCX), method_at(0x3983000), A(const RuntimeMethod*, R8)); }
+
+extern "C" void find_type_or_throw(S* s) { s->r[RAX] = (uint64_t)il2cpp_codegen_get_type(A(String_t*, RCX), A(bool, RDX), method_at(0x397fc10), A(const RuntimeMethod*, R9)); }
+
+extern "C" void find_type_any_case(S* s)
+{
+    const RuntimeMethod* caller = *(const RuntimeMethod**)(s->r[RSP] + 0x28);
+    s->r[RAX] = (uint64_t)il2cpp_codegen_get_type(A(String_t*, RCX), A(bool, RDX), A(bool, R8), method_at(0x395e1f8), caller);
+}
+
+extern "C" void folder_here(S* s)
+{
+    int32_t problem;
+    s->r[RCX] = (uint64_t)&problem;
+    current_folder(s);
+}
+
+static const int CHANGED_WORDS = 1 << 15, PAGE_BITS = 12;
+static GC_on_collection_event_proc next_event;
+
+static void pass_on_changes(GC_EventType event)
+{
+    if (event == GC_EVENT_POST_STOP_WORLD)
+    {
+        uint64_t* changed = (uint64_t*)(guest + 0x3b9f320);
+        for (uint64_t word = 0; word < CHANGED_WORDS; word++)
+        {
+            for (uint64_t left = changed[word]; left; left &= left - 1)
+                GC_dirty_inner((void*)((word * 64 + __builtin_ctzll(left)) << PAGE_BITS));
+            changed[word] = 0;
+        }
+    }
+    next_event(event);
+}
 
 extern "C" void game_loaded()
 {
+    gc::GarbageCollector::Initialize();
+    next_event = GC_get_on_collection_event();
+    GC_set_on_collection_event(pass_on_changes);
+    *(int32_t*)(guest + 0x3b40f0c) = 1;
     static uint32_t slots[] = { THREAD, THREAD_DATA, SYSTEM_THREAD };
     alignas(16) static uint64_t open_searches[32], open_sockets[32], assembly_names[32];
     for (int k = 0; k < 3; k++) open_sockets[k] = (uint64_t)open_sockets;
@@ -253,8 +295,10 @@ extern "C" void game_loaded()
         { 0x2e89290, (void*)some_memory }, { 0x2e892c0, (void*)nothing_there }, { 0x2e892d0, (void*)counter_speed }, { 0x2e892e0, (void*)file_time },
         { 0x2e892e8, (void*)counter }, { 0x2e89490, (void*)thread_slot }, { 0x2e89548, (void*)let_go }, { 0x2e89550, (void*)last_error },
         { 0x2e896a8, (void*)host_name }, { 0x2e89780, (void*)futex_wait }, { 0x2e897b8, (void*)futex_wake }, { 0x2e897c0, (void*)thread_number },
-        { 0x2e89818, (void*)free }, { 0x2e89828, (void*)malloc }, { 0x3b3ca30, (void*)malloc }, { 0x3b3ca38, (void*)aligned }, { 0x3b3ca40, (void*)free },
-        { 0x3b3ca50, (void*)calloc }, { 0x3b3fa90, &slots[0] }, { 0x3b3fa98, &slots[1] }, { 0x3b40688, &slots[2] }, { 0x3b3fbe0, &slots[2] },
+        { 0x2e89818, (void*)free }, { 0x2e89828, (void*)malloc },
+        { 0x3b3ca30, (void*)utils::Memory::Malloc }, { 0x3b3ca38, (void*)utils::Memory::AlignedMalloc }, { 0x3b3ca40, (void*)utils::Memory::Free },
+        { 0x3b3ca48, (void*)utils::Memory::AlignedFree }, { 0x3b3ca50, (void*)utils::Memory::Calloc }, { 0x3b3ca58, (void*)utils::Memory::Realloc },
+        { 0x3b3fa90, &slots[0] }, { 0x3b3fa98, &slots[1] }, { 0x3b40688, &slots[2] }, { 0x3b3fbe0, &slots[2] },
         { 0x3b40638, open_searches }, { 0x3b402f0, open_sockets }, { 0x3b40478, assembly_names },
     };
     for (const auto& one : values) *(const void**)(guest + one.at) = one.value;

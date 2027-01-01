@@ -1,0 +1,55 @@
+{
+  "id": "blue-prince",
+  "launcher": 12,
+  "runtimeStorageKey": "bp",
+  "displayName": "Blue Prince",
+  "artFocus": 0.5,
+  "steamAppId": 1569580,
+  "steamDepotId": 1569581,
+  "steamManifest": "631132926456102456",
+  "downloadBytes": 3100000000,
+  "packedBytes": 4100000000,
+  "saves": {
+    "folder": "",
+    "synced": "storage/MtHollyBlueprint\\.es3",
+    "folders": "storage",
+    "groups": [
+      {
+        "files": "storage/(MtHollyBlueprint)\\.es3",
+        "main": "storage/MtHollyBlueprint\\.es3"
+      }
+    ],
+    "steamFolder": "%WinAppDataLocalLow%Dogubomb/BLUE PRINCE/",
+    "steamAccountFolder": false,
+    "steamMaximumFiles": 10
+  },
+  "unityVersion": "6000.0.58f2",
+  "unity": {
+    "unityVersion": "6000.0.58f2",
+    "editorUrl": "https://download.unity3d.com/download_unity/92dee566b325/LinuxEditorInstaller/Unity-6000.0.58f2.tar.xz",
+    "editorArchiveBytes": 4467671020,
+    "androidModuleUrl": "https://download.unity3d.com/download_unity/92dee566b325/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-6000.0.58f2.pkg",
+    "androidModuleSha256": "38b9c5493eb8d91081c0378c8f38abd72abed8205cba1330333b77cd247f8f75",
+    "androidModuleBytes": 674367091,
+    "editorRequiredSha256": {
+      "Editor/Data/il2cpp/build/deploy/il2cpp.dll": "02d9d225cc8968fe39284dfbf2a9912796b3b0666d274294cfa6b90cf5e946bb",
+      "Editor/Data/il2cpp/libil2cpp/il2cpp-config.h": "38d4d2855d372bb2a12de7dce3cde110d1ec9780232a6a298153bee96c352259",
+      "Editor/Data/MonoBleedingEdge/lib/mono/unityaot-linux/mscorlib.dll": "d281f136ce28deaf59f488c83c821312b0b883e33f5d976c2ab0e6f9b225e8b1"
+    }
+  },
+  "currentGameVersion": "1.1.10.29",
+  "dataDirectoryName": "BLUE PRINCE_Data",
+  "executableNames": [
+    "BLUE PRINCE.exe"
+  ],
+  "contentLayout": "CLASSIC_PLAYER",
+  "replacesSaveIo": false,
+  "installSeconds": {
+    "download": 270,
+    "copy": 60,
+    "convert": 60,
+    "compile": 900,
+    "image": 10,
+    "content": 120
+  }
+}
