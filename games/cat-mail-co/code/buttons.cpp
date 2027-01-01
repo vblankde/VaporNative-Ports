@@ -2,13 +2,16 @@
 #include "game.h"
 #include "translated.h"
 
+void o_1c13090(S*);
 void o_2566d90(S*);
 void o_64df50(S*);
 void o_673bc0(S*);
 
-static const float CHECK_EVERY = 1;
-
-static bool as_on_xbox() { return game::setting("controls") == "xbox"; }
+static bool as_on_xbox()
+{
+    static const bool chosen = game::setting("controls") == "xbox";
+    return chosen;
+}
 
 static std::string layout(int south, int east, int west, int north)
 {
@@ -35,18 +38,35 @@ static game::Thing dots(const std::string& button)
     return 0;
 }
 
+static std::string played_by_place(const std::string& actions)
+{
+    static const std::string button = "<Gamepad>/button", action = "\"action\"";
+    std::string moved;
+    size_t done = 0;
+    for (size_t at; (at = actions.find(button, done)) != std::string::npos;)
+    {
+        const size_t end = actions.find('"', at);
+        const size_t start = actions.find('"', actions.find(action, end) + action.size()) + 1;
+        const std::string name = actions.substr(start, actions.find('"', start) - start);
+        const std::string path = actions.substr(at, end - at);
+        moved += actions.substr(done, at - done) + (name == "Back" || name == "ContinueCinematic" ? path : swapped(path));
+        done = end;
+    }
+    return moved + actions.substr(done);
+}
+
 void buttons::update()
 {
-    static float next;
-    static bool used;
-    const float now = game::ask<float>(game::type("Time", "UnityEngine"), "get_unscaledTime");
-    if (now < next) return;
-    next = now + CHECK_EVERY;
-    const bool wanted = as_on_xbox();
-    if (wanted == used) return;
-    used = wanted;
-    const std::string json = wanted ? layout(97, 96, 100, 99) : layout(96, 97, 99, 100);
-    game::ask<void>(game::type("InputSystem", "UnityEngine.InputSystem"), "RegisterLayoutOverride", game::words(json), game::words("Buttons"));
+    static bool done;
+    if (done || !as_on_xbox()) return;
+    done = true;
+    game::ask<void>(game::type("InputSystem", "UnityEngine.InputSystem"), "RegisterLayoutOverride", game::words(layout(97, 96, 100, 99)), game::words("Buttons"));
+}
+
+void g_1c13090(S* s)
+{
+    if (!as_on_xbox()) s->r[1] = (uint64_t)game::words(played_by_place(game::text((game::Thing)s->r[1])));
+    o_1c13090(s);
 }
 
 void g_673bc0(S* s)
