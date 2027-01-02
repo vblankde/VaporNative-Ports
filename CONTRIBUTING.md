@@ -98,6 +98,6 @@ make verify    # run every test and pack the ports
 
 - Each port has its own version, the top one in its `CHANGELOG.md`. Add a version there for every change players get, and put it in the README's table.
 - A change in `shared` needs a new version of every port.
-- The Release ports workflow publishes all ports as one release, named by its date. The notes list only the ports with a new version, and it stops if a port changed without one.
+- The Release ports workflow publishes one release for every port with a new version, named like `valheim-1.0.0`. It stops if a port changed without a new version. Each release also has `ports.json`, the list of all ports, and the launcher reads the one in the latest release.
 - A port is packed as a `.vapor` file, which is a zip with the port's own files and its converter inside.
 - The launcher refuses a download that doesn't match its SHA-256 checksum in `ports.json`.
