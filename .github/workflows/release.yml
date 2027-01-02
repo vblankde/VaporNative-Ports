@@ -22,17 +22,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$(date -u +%Y.%m.%d)"
-          count=1
-          while gh release view "$tag" > /dev/null 2>&1; do
-            count=$((count + 1))
-            tag="$(date -u +%Y.%m.%d).$count"
-          done
           published=()
           if [ "$(gh release list --limit 1 --json tagName --jq length)" != 0 ]; then
             gh release download --pattern ports.json --dir published
             published=(published/ports.json)
           fi
-          python3 scripts/pack.py "$tag" "${published[@]}"
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Vapor Native Ports, $(date -u '+%-d %b %Y')" \
-            --notes-file build/notes.md build/ports.json build/*.vapor
+          python3 scripts/pack.py "${published[@]}"
+          while IFS=$'\t' read -r tag file title; do
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --latest=false \
+              --notes-file "build/notes/$tag.md" "build/$file" build/ports.json < /dev/null
+            newest="$tag"
+          done < build/releases.tsv
+          gh release edit "$newest" --latest

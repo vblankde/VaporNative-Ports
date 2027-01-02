@@ -29,7 +29,7 @@ def shared_files(root, port):
 
 
 def files(root, port):
-    packed = {"LICENSE": root / "LICENSE"}
+    packed = {name: root / name for name in ("LICENSE", "NOTICE.md")}
     packed |= {path.name: path for path in port.glob("*.json")}
     for folder in ("src", "fixes", "code", "companion"):
         packed |= {path.relative_to(port).as_posix(): path for path in (port / folder).rglob("*") if path.is_file()}
@@ -109,7 +109,11 @@ def changes(port):
     return [(version.strip(), text.strip()) for version, text in zip(sections[::2], sections[1::2])]
 
 
-def pack_all(root, output, tag):
+def tag(port):
+    return f"{port.name}-{changes(port)[0][0]}"
+
+
+def pack_all(root, output):
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
     ports = []
@@ -131,7 +135,7 @@ def pack_all(root, output, tag):
             "steamAppId": about["steamAppId"],
             "launcher": about["launcher"],
             "version": version,
-            "url": f"{DOWNLOADS}/{tag}/{target.name}",
+            "url": f"{DOWNLOADS}/{tag(port)}/{target.name}",
             "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
         })
     listing = {"format": FORMAT, "ports": ports}
@@ -139,28 +143,40 @@ def pack_all(root, output, tag):
     return ports
 
 
-def notes(root, ports, published):
+def releases(root, ports, published):
     before = {entry.get("port", entry)["id"]: entry for entry in published}
     folders = {json.loads(path.read_text(encoding="utf-8"))["id"]: path.parent for path in root.glob("games/*/port.json")}
-    lines = []
+    found = []
     for entry in ports:
         old = before.get(entry["id"], {})
         if old.get("version") == entry["version"]:
             if old["sha256"] != entry["sha256"]:
                 raise SystemExit(f"{entry['name']} changed but is still {entry['version']}. Add a version to its CHANGELOG.md.")
             continue
+        new = []
         for version, text in changes(folders[entry["id"]]):
             if version == old.get("version"):
                 break
-            lines.append(f"## {entry['name']} {version}\n\n{text}\n")
-    if not lines:
+            new.append((version, text))
+        notes = new[0][1] if len(new) == 1 else "\n\n".join(f"## {version}\n\n{text}" for version, text in new)
+        found.append({
+            "tag": tag(folders[entry["id"]]),
+            "title": f"{entry['name']} {entry['version']}",
+            "file": entry["url"].rsplit("/", 1)[1],
+            "notes": notes + "\n",
+        })
+    if not found:
         raise SystemExit("No port has a new version.")
-    return "\n".join(lines)
+    return found
 
 
 if __name__ == "__main__":
     output = ROOT / "build"
-    tag, *published = sys.argv[1:] or ["local"]
-    packed = pack_all(ROOT, output, tag)
-    before = json.loads(Path(published[0]).read_text(encoding="utf-8"))["ports"] if published else []
-    (output / "notes.md").write_text(notes(ROOT, packed, before), encoding="utf-8")
+    packed = pack_all(ROOT, output)
+    before = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["ports"] if sys.argv[1:] else []
+    new = releases(ROOT, packed, before)
+    (output / "notes").mkdir()
+    for release in new:
+        (output / "notes" / f"{release['tag']}.md").write_text(release["notes"], encoding="utf-8")
+    lines = ["\t".join((release["tag"], release["file"], release["title"])) for release in new]
+    (output / "releases.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
