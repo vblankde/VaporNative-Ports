@@ -29,7 +29,7 @@ def shared_files(root, port):
 
 
 def files(root, port):
-    packed = {"LICENSE": root / "LICENSE"}
+    packed = {name: root / name for name in ("LICENSE", "NOTICE.md")}
     packed |= {path.name: path for path in port.glob("*.json")}
     for folder in ("src", "fixes", "code", "companion"):
         packed |= {path.relative_to(port).as_posix(): path for path in (port / folder).rglob("*") if path.is_file()}

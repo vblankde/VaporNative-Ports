@@ -28,6 +28,6 @@ A port is our own code, and there are no game files here. The launcher downloads
 
 Built on [Dual Souls](https://github.com/Darkaxt/HollowKnightAndroid) by Darkaxt and [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) by jakobkhansen.
 
-[Working on the ports](CONTRIBUTING.md) · [Credits](CREDITS.md) · [MIT licence](LICENSE)
+[Working on the ports](CONTRIBUTING.md) · [Credits](CREDITS.md) · [GPL-3.0](LICENSE) · [Exception and notices](NOTICE.md)
 
 Not affiliated with Team Cherry, Black Salt Games, Iron Gate, Maracas Studio, Dogubomb, Raw Fury or Valve. Hollow Knight and Hollow Knight: Silksong are © Team Cherry. DREDGE is © Black Salt Games. Valheim is © Iron Gate. Cat Mail Co. is © Maracas Studio. Blue Prince is © Dogubomb.

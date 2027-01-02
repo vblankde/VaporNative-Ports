@@ -21,6 +21,7 @@ class PackTest(unittest.TestCase):
         self.addCleanup(self.work.cleanup)
         self.root = Path(self.work.name) / "repo"
         self.write("LICENSE", "licence")
+        self.write("NOTICE.md", "notices")
         self.write("games/new-game/port.json", self.port())
         self.write("games/new-game/CHANGELOG.md", "## 1.0.0\n\n- First\n")
         self.write("games/new-game/src/Game.cs", "game")
@@ -71,13 +72,13 @@ class PackTest(unittest.TestCase):
 
     def test_a_port_carries_its_own_code_the_shared_code_and_the_licence(self):
         with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
-            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], self.own(archive))
+            self.assertEqual(["LICENSE", "NOTICE.md", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], self.own(archive))
 
     def test_a_port_can_choose_the_shared_files_it_needs(self):
         self.write("shared/src/Port/Other.cs", "other")
         self.write("games/new-game/shared.txt", "Port/Shared.cs\n")
         with zipfile.ZipFile(self.packed() / "NewGame-1.0.0.vapor") as archive:
-            self.assertEqual(["LICENSE", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], self.own(archive))
+            self.assertEqual(["LICENSE", "NOTICE.md", "port.json", "src/Game.cs", "src/shared/Port/Shared.cs"], self.own(archive))
         self.write("games/new-game/shared.txt", "Port/Missing.cs\n")
         self.assertRaises(SystemExit, self.packed)
 
